@@ -7,6 +7,8 @@ cryptographic libraries (no hashlib, hmac, secrets, ssl, Crypto, etc.).
 Currently implemented:
 - Block 1: Base Arithmetic (byte conversion, GCD, Extended GCD, modular inverse,
   fast modular exponentiation, Miller-Rabin primality test, safe primes).
+- Block 2: AES-GS-128 (modified AES over GF(2^8)/0x11D, custom S-box, modified
+  ShiftRows, Key Schedule, and CTR stream mode).
 """
 
 import random
@@ -219,3 +221,187 @@ def generate_safe_prime(bits: int) -> tuple[int, int]:
 
         if miller_rabin(q) and miller_rabin(p):
             return p, q
+
+
+# =============================================================================
+# BLOCK 2 - AES-GS-128 (MODIFIED AES BLOCK CIPHER + CTR MODE)
+# =============================================================================
+
+# Irreducible polynomial for GF(2^8): x^8 + x^4 + x^3 + x^2 + 1 = 0x11D
+_GF_POLY = 0x11D
+
+
+def _rotl8(byte_val: int, shift: int) -> int:
+    """Rotate an 8-bit integer left by `shift` bits."""
+    shift %= 8
+    return ((byte_val << shift) | (byte_val >> (8 - shift))) & 0xFF
+
+
+def gf_mul(a: int, b: int) -> int:
+    """Multiply two bytes in GF(2^8) modulo x^8 + x^4 + x^3 + x^2 + 1 (0x11D)."""
+    res = 0
+    a &= 0xFF
+    b &= 0xFF
+    for _ in range(8):
+        if b & 1:
+            res ^= a
+        high_bit = a & 0x80
+        a = (a << 1) & 0xFF
+        if high_bit:
+            a ^= (_GF_POLY & 0xFF)  # 0x1D
+        b >>= 1
+    return res
+
+
+def gf_pow(a: int, exp: int) -> int:
+    """Exponentiate a byte in GF(2^8)/0x11D."""
+    res = 1
+    base = a & 0xFF
+    while exp > 0:
+        if exp & 1:
+            res = gf_mul(res, base)
+        base = gf_mul(base, base)
+        exp >>= 1
+    return res
+
+
+def gf_inv(a: int) -> int:
+    """Multiplicative inverse in GF(2^8)/0x11D, with 0^-1 := 0.
+
+    By Fermat's Little Theorem in GF(2^8), a^254 == a^-1 for all non-zero a.
+    """
+    a &= 0xFF
+    if a == 0:
+        return 0
+    return gf_pow(a, 254)
+
+
+# Custom S-box: S(x) = rotl8(x^-1, 1) ^ 0x5A
+AES_SBOX = tuple(_rotl8(gf_inv(x), 1) ^ 0x5A for x in range(256))
+
+# Round constants Rcon[0..9] = x^0, x^1, ..., x^9 in GF(2^8)/0x11D
+_rcon_list = [1]
+for _ in range(9):
+    _rcon_list.append(gf_mul(_rcon_list[-1], 2))
+AES_RCON = tuple(_rcon_list)
+
+
+def _bytes_to_state(block: bytes) -> list[list[int]]:
+    """Fill a 4x4 byte matrix column-by-column: byte i -> row i%4, col i//4."""
+    return [[block[row + 4 * col] for col in range(4)] for row in range(4)]
+
+
+def _state_to_bytes(state: list[list[int]]) -> bytes:
+    """Flatten a 4x4 byte matrix column-by-column back into 16 bytes."""
+    return bytes(state[row][col] for col in range(4) for row in range(4))
+
+
+def _add_round_key(state: list[list[int]], round_key: list[list[int]]) -> None:
+    """XOR the 4x4 state in-place with a 4x4 round key."""
+    for r in range(4):
+        for c in range(4):
+            state[r][c] ^= round_key[r][c]
+
+
+def _sub_bytes(state: list[list[int]]) -> None:
+    """Replace each byte of the state using AES_SBOX."""
+    for r in range(4):
+        for c in range(4):
+            state[r][c] = AES_SBOX[state[r][c]]
+
+
+def _shift_rows_gs(state: list[list[int]]) -> None:
+    """Modified ShiftRows: rotate row i left by (i + 1) % 4 -> shifts (1, 2, 3, 0)."""
+    for r in range(4):
+        shift = (r + 1) % 4
+        if shift:
+            state[r] = state[r][shift:] + state[r][:shift]
+
+
+def _mix_columns(state: list[list[int]]) -> None:
+    """Standard AES MixColumns matrix multiplication in GF(2^8)/0x11D."""
+    for c in range(4):
+        s0, s1, s2, s3 = state[0][c], state[1][c], state[2][c], state[3][c]
+        state[0][c] = gf_mul(2, s0) ^ gf_mul(3, s1) ^ s2 ^ s3
+        state[1][c] = s0 ^ gf_mul(2, s1) ^ gf_mul(3, s2) ^ s3
+        state[2][c] = s0 ^ s1 ^ gf_mul(2, s2) ^ gf_mul(3, s3)
+        state[3][c] = gf_mul(3, s0) ^ s1 ^ s2 ^ gf_mul(2, s3)
+
+
+def aes_gs_key_schedule(key: bytes) -> list[list[list[int]]]:
+    """Expand a 16-byte key into 11 round keys (each as a 4x4 byte matrix)."""
+    if not isinstance(key, (bytes, bytearray)) or len(key) != 16:
+        raise ValueError("AES-GS-128 key must be exactly 16 bytes")
+
+    # 44 4-byte words total (4 words per round key * 11 round keys)
+    words: list[list[int]] = [list(key[4 * i:4 * i + 4]) for i in range(4)]
+
+    for i in range(4, 44):
+        temp = words[i - 1][:]
+        if i % 4 == 0:
+            # RotWord -> SubWord -> XOR Rcon
+            temp = temp[1:] + temp[:1]
+            temp = [AES_SBOX[b] for b in temp]
+            temp[0] ^= AES_RCON[(i // 4) - 1]
+        words.append([words[i - 4][j] ^ temp[j] for j in range(4)])
+
+    # Group every 4 words into a 4x4 column-major round key matrix
+    round_keys: list[list[list[int]]] = []
+    for r in range(11):
+        rk = [[words[4 * r + col][row] for col in range(4)] for row in range(4)]
+        round_keys.append(rk)
+    return round_keys
+
+
+def aes_gs_encrypt_block(key: bytes, block: bytes) -> bytes:
+    """Encrypt a single 16-byte block with AES-GS-128 (10 rounds)."""
+    if not isinstance(block, (bytes, bytearray)) or len(block) != 16:
+        raise ValueError("AES-GS-128 block must be exactly 16 bytes")
+
+    round_keys = aes_gs_key_schedule(key)
+    state = _bytes_to_state(block)
+
+    # Initial whitening
+    _add_round_key(state, round_keys[0])
+
+    # 9 full rounds
+    for r in range(1, 10):
+        _sub_bytes(state)
+        _shift_rows_gs(state)
+        _mix_columns(state)
+        _add_round_key(state, round_keys[r])
+
+    # Final round (no MixColumns)
+    _sub_bytes(state)
+    _shift_rows_gs(state)
+    _add_round_key(state, round_keys[10])
+
+    return _state_to_bytes(state)
+
+
+def aes_gs_ctr(key: bytes, nonce: bytes, data: bytes) -> bytes:
+    """Encrypt or decrypt arbitrary-length data using AES-GS-128 in CTR mode.
+
+    Keystream block i = AES_GS_Encrypt(key, nonce_8 || counter_64_big_endian),
+    starting with counter = 0.
+    """
+    if not isinstance(key, (bytes, bytearray)) or len(key) != 16:
+        raise ValueError("AES-GS-128 key must be exactly 16 bytes")
+    if not isinstance(nonce, (bytes, bytearray)) or len(nonce) != 8:
+        raise ValueError("AES-GS-CTR nonce must be exactly 8 bytes")
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes or bytearray")
+
+    nonce_bytes = bytes(nonce)
+    output = bytearray(len(data))
+    counter = 0
+
+    for offset in range(0, len(data), 16):
+        ctr_block = nonce_bytes + int_to_bytes(counter, 8)
+        keystream = aes_gs_encrypt_block(key, ctr_block)
+        chunk = data[offset:offset + 16]
+        for j, byte_val in enumerate(chunk):
+            output[offset + j] = byte_val ^ keystream[j]
+        counter += 1
+
+    return bytes(output)
