@@ -9,6 +9,7 @@ Currently implemented:
   fast modular exponentiation, Miller-Rabin primality test, safe primes).
 - Block 2: AES-GS-128 (modified AES over GF(2^8)/0x11D, custom S-box, modified
   ShiftRows, Key Schedule, and CTR stream mode).
+- Block 3: HASH-GS-128 (Matyas-Meyer-Oseas hash over AES-GS-128 with MD padding).
 """
 
 import random
@@ -405,3 +406,42 @@ def aes_gs_ctr(key: bytes, nonce: bytes, data: bytes) -> bytes:
         counter += 1
 
     return bytes(output)
+
+
+# =============================================================================
+# BLOCK 3 - HASH-GS-128 (MATYAS-MEYER-OSEAS HASH FUNCTION)
+# =============================================================================
+
+HASH_GS_IV = b"GS15-Hash-128-v1"  # Fixed 16-byte initial chaining value
+
+
+def _md_pad(data: bytes) -> bytes:
+    """Merkle-Damgard strengthening padding to a multiple of 16 bytes.
+
+    Appends 0x80, then 0x00 bytes, then the original bit length as a 64-bit
+    big-endian integer. Already-aligned messages receive a full padding block.
+    """
+    bit_len = len(data) * 8
+    zero_count = (16 - ((len(data) + 1 + 8) % 16)) % 16
+    return data + b"\x80" + (b"\x00" * zero_count) + int_to_bytes(bit_len, 8)
+
+
+def hash_gs(data: bytes) -> bytes:
+    """Compute the 16-byte (128-bit) HASH-GS-128 digest of `data`.
+
+    Uses the Matyas-Meyer-Oseas (MMO) compression function built on AES-GS-128:
+        H_0 = b"GS15-Hash-128-v1"
+        H_i = AES_GS_Encrypt(key=H_{i-1}, block=M_i) XOR M_i
+    """
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes or bytearray")
+
+    padded = _md_pad(bytes(data))
+    state = HASH_GS_IV
+
+    for offset in range(0, len(padded), 16):
+        block = padded[offset:offset + 16]
+        encrypted = aes_gs_encrypt_block(state, block)
+        state = bytes(a ^ b for a, b in zip(encrypted, block))
+
+    return state
