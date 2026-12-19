@@ -13,6 +13,8 @@ Currently implemented:
 - Block 4: KDF-GS & DRBG-GS (MGF1 key derivation over HASH-GS-128, Blum prime/modulus
   helpers, and Modified Blum-Blum-Shub DRBG with automatic reseeding).
 - Block 5: ElGamal-GS, Baby-Step/Giant-Step (BSGS), and Chaum-Pedersen ZKP decryption proof.
+- Block 6: Rabin-GS (key generation, 4-root CRT solver, 0xB7*8 key wrapping/unwrapping).
+- Block 7: DSA-GS (key generation, KDF-GS deterministic nonce, signing, verification).
 """
 
 import math
@@ -997,3 +999,256 @@ def zkp_verify_decryption(
 
     dec = (B * mod_inverse(pow(g, T, p), p)) % p
     return pow(A, z, p) == (a2 * pow(dec, c, p)) % p
+
+
+# =============================================================================
+# BLOCK 6 - RABIN-GS (KEY ENCAPSULATION)
+# =============================================================================
+
+RABIN_PADDING = b"\xB7" * 8  # Fixed 64-bit redundancy prefix for disambiguation
+
+
+def rabin_keygen(bits: int = 1024) -> tuple[int, int, int]:
+    """Generate a Rabin-GS Blum modulus (n, p, q) with n = p * q and bits >= 200."""
+    _require_int(bits, "bits")
+    if bits < 200:
+        raise ValueError("bits must be at least 200 so n > 2^192 for 24-byte padded keys")
+    p, q, n = generate_blum_modulus(bits)
+    return n, p, q
+
+
+def rabin_roots(c: int, p: int, q: int) -> tuple[int, int, int, int]:
+    """Compute the 4 square roots of `c` modulo n = p * q via CRT (p, q == 3 mod 4)."""
+    _require_int(c, "c")
+    _require_int(p, "p")
+    _require_int(q, "q")
+    if p <= 2 or q <= 2 or p == q or p % 4 != 3 or q % 4 != 3:
+        raise ValueError("p and q must be distinct primes congruent to 3 (mod 4)")
+
+    n = p * q
+    if not (0 <= c < n):
+        raise ValueError("Ciphertext c must satisfy 0 <= c < p * q")
+
+    mp = pow(c, (p + 1) // 4, p)
+    mq = pow(c, (q + 1) // 4, q)
+
+    g_val, yp, yq = extended_gcd(p, q)
+    if g_val != 1:
+        raise ValueError("p and q must be coprime")
+
+    r1 = (yp * p * mq + yq * q * mp) % n
+    r2 = (n - r1) % n
+    r3 = (yp * p * mq - yq * q * mp) % n
+    r4 = (n - r3) % n
+    return r1, r2, r3, r4
+
+
+def rabin_encrypt_key(key: bytes, n: int) -> int:
+    """Wrap a 16-byte AES-GS key as (0xB7*8 || key)^2 mod n."""
+    if not isinstance(key, (bytes, bytearray)):
+        raise TypeError("key must be bytes or bytearray")
+    if len(key) != 16:
+        raise ValueError("key must be exactly 16 bytes")
+    _require_int(n, "n")
+    if n <= (1 << 192):
+        raise ValueError("Rabin modulus n must be greater than 2^192 for 24-byte padded keys")
+
+    m_int = bytes_to_int(RABIN_PADDING + bytes(key))
+    if m_int >= n:
+        raise ValueError("Rabin modulus n too small for padded key")
+    return pow(m_int, 2, n)
+
+
+def rabin_decrypt_key(c: int, p: int, q: int) -> bytes:
+    """Unwrap a Rabin-GS ciphertext `c` using (p, q) and verify the unique 0xB7*8 root."""
+    _require_int(c, "c")
+    _require_int(p, "p")
+    _require_int(q, "q")
+
+    roots = rabin_roots(c, p, q)
+    matches: list[bytes] = []
+    for r in set(roots):
+        if r.bit_length() <= 192:
+            candidate = int_to_bytes(r, 24)
+            if candidate.startswith(RABIN_PADDING):
+                matches.append(candidate)
+
+    if len(matches) != 1:
+        raise ValueError("Failed to unwrap Rabin-GS key: unique 0xB7*8 root not found")
+    return matches[0][8:]
+
+
+# =============================================================================
+# BLOCK 7 - DSA-GS (DETERMINISTIC DIGITAL SIGNATURES)
+# =============================================================================
+
+def dsa_keygen(
+    p: int,
+    q: int,
+    g: int,
+    drbg: Optional[DrbgGS] = None,
+) -> tuple[int, int]:
+    """Generate a DSA-GS keypair (x, y) where x in [2, q - 1] and y = g^x mod p."""
+    _require_int(p, "p")
+    _require_int(q, "q")
+    _require_int(g, "g")
+    if p <= 2 or q < 3:
+        raise ValueError("Invalid group parameters (require p > 2 and q >= 3)")
+    if not is_in_subgroup(g, p, q) or g == 1:
+        raise ValueError("g must be a non-identity element in the order-q subgroup")
+
+    x = (drbg or DrbgGS()).random_range(2, q - 1)
+    y = pow(g, x, p)
+    return x, y
+
+
+def dsa_deterministic_nonce(
+    q: int,
+    x: int,
+    msg_hash: bytes,
+    counter: int = 0,
+) -> int:
+    """Derive a deterministic DSA nonce k in [1, q - 1] via kdf_gs(x || H(m) || ctr)."""
+    _require_int(q, "q")
+    _require_int(x, "x")
+    _require_int(counter, "counter")
+    if q < 2:
+        raise ValueError("q must be at least 2")
+    if not (1 <= x < q):
+        raise ValueError("Secret key x must satisfy 1 <= x < q")
+    if counter < 0:
+        raise ValueError("counter must be non-negative")
+    if not isinstance(msg_hash, (bytes, bytearray)):
+        raise TypeError("msg_hash must be bytes or bytearray")
+
+    q_len = (q.bit_length() + 7) // 8
+    x_bytes = int_to_bytes(x, q_len)
+    k_bytes = kdf_gs(x_bytes + bytes(msg_hash) + int_to_bytes(counter, 4), q_len)
+    return (bytes_to_int(k_bytes) % (q - 1)) + 1
+
+
+def dsa_sign_digest_with_nonce(
+    p: int,
+    q: int,
+    g: int,
+    x: int,
+    e: int,
+    k: int,
+) -> tuple[int, int]:
+    """Lab/Test-only low-level DSA signing primitive with an explicit nonce `k`.
+
+    WARNING: Never use this function in production signing; nonce reuse leaks `x`.
+    Use `dsa_sign` instead.
+    """
+    for val, name in ((p, "p"), (q, "q"), (g, "g"), (x, "x"), (e, "e"), (k, "k")):
+        _require_int(val, name)
+
+    if p <= 2 or q < 2:
+        raise ValueError("Invalid group parameters")
+    if not is_in_subgroup(g, p, q) or g == 1:
+        raise ValueError("g must be a non-identity element in the order-q subgroup")
+    if not (1 <= x < q):
+        raise ValueError("Secret key x must satisfy 1 <= x < q")
+    if not (1 <= k < q):
+        raise ValueError("Nonce k must satisfy 1 <= k < q")
+    if gcd(k, q) != 1:
+        raise ValueError("Nonce k must be coprime to q")
+
+    r = pow(g, k, p) % q
+    s = (mod_inverse(k, q) * ((e % q) + x * r)) % q
+    if r == 0 or s == 0:
+        raise ValueError("Degenerate DSA signature (r == 0 or s == 0)")
+    return r, s
+
+
+def dsa_sign(
+    p: int,
+    q: int,
+    g: int,
+    x: int,
+    message: bytes,
+) -> tuple[int, int]:
+    """Sign `message` deterministically under DSA-GS using HASH-GS-128 and KDF-GS."""
+    _require_int(p, "p")
+    _require_int(q, "q")
+    _require_int(g, "g")
+    _require_int(x, "x")
+    if not isinstance(message, (bytes, bytearray)):
+        raise TypeError("message must be bytes or bytearray")
+    if p <= 2 or q < 2:
+        raise ValueError("Invalid group parameters")
+    if not is_in_subgroup(g, p, q) or g == 1:
+        raise ValueError("g must be a non-identity element in the order-q subgroup")
+    if not (1 <= x < q):
+        raise ValueError("Secret key x must satisfy 1 <= x < q")
+
+    msg_hash = hash_gs(bytes(message))
+    e = bytes_to_int(msg_hash) % q
+    counter = 0
+
+    while True:
+        k = dsa_deterministic_nonce(q, x, msg_hash, counter)
+        if gcd(k, q) == 1:
+            try:
+                return dsa_sign_digest_with_nonce(p, q, g, x, e, k)
+            except ValueError:
+                pass
+        counter += 1
+
+
+def dsa_verify_digest(
+    p: int,
+    q: int,
+    g: int,
+    y: int,
+    e: int,
+    sig: tuple[int, int],
+) -> bool:
+    """Verify a DSA-GS signature (r, s) against integer digest `e`."""
+    for val in (p, q, g, y, e):
+        if not isinstance(val, int) or isinstance(val, bool):
+            return False
+    if p <= 2 or q < 2:
+        return False
+    if not isinstance(sig, (tuple, list)) or len(sig) != 2:
+        return False
+
+    r, s = sig
+    if (
+        not isinstance(r, int) or isinstance(r, bool)
+        or not isinstance(s, int) or isinstance(s, bool)
+    ):
+        return False
+    if not (0 < r < q and 0 < s < q):
+        return False
+    if (
+        not is_in_subgroup(g, p, q) or g == 1
+        or not is_in_subgroup(y, p, q) or y == 1
+    ):
+        return False
+    if gcd(s, q) != 1:
+        return False
+
+    w = mod_inverse(s, q)
+    u1 = ((e % q) * w) % q
+    u2 = (r * w) % q
+    v = ((pow(g, u1, p) * pow(y, u2, p)) % p) % q
+    return v == r
+
+
+def dsa_verify(
+    p: int,
+    q: int,
+    g: int,
+    y: int,
+    message: bytes,
+    sig: tuple[int, int],
+) -> bool:
+    """Verify a DSA-GS signature (r, s) on `message`."""
+    if not isinstance(message, (bytes, bytearray)):
+        raise TypeError("message must be bytes or bytearray")
+    if not isinstance(q, int) or isinstance(q, bool) or q < 2:
+        return False
+
+    e = bytes_to_int(hash_gs(bytes(message))) % q
+    return dsa_verify_digest(p, q, g, y, e, sig)
