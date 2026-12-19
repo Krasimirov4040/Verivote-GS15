@@ -104,11 +104,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_sim.add_argument("--question", default="Approve VeriVote-GS15?", help="Referendum question")
     _add_mode_flags(p_sim)
 
-    # webui (stub wired in Step 9)
+    # webui
     p_web = sub.add_parser("webui", help="Launch local VeriVote-GS15 web dashboard")
     p_web.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     p_web.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000)")
-    p_web.add_argument("--workdir", default="data", help="Workspace directory (default: data)")
+    p_web.add_argument(
+        "--workdir",
+        default=None,
+        help="Workspace directory (default: ./data/webui)",
+    )
 
     return parser
 
@@ -232,19 +236,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 0 if summary["audit_overall"] == "OK" and summary["tamper_detected"] else 1
 
         if args.command == "webui":
-            try:
-                from verivote import webui  # type: ignore[attr-defined]
-            except ImportError:
-                print(
-                    "Web dashboard is not yet available (wired in Step 9). "
-                    f"Planned target: http://{args.host}:{args.port} (workdir={args.workdir})"
-                )
-                return 0
-            if hasattr(webui, "run_server"):
-                webui.run_server(host=args.host, port=args.port, workdir=args.workdir)
-                return 0
-            print("verivote.webui loaded, but run_server() is not defined.")
-            return 1
+            from pathlib import Path
+            from verivote.webui import serve_webui
+
+            workdir_path = Path(args.workdir) if args.workdir is not None else None
+            serve_webui(host=args.host, port=args.port, workdir=workdir_path)
+            return 0
 
     except (ProtocolError, ValueError, TypeError, OSError, json.JSONDecodeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

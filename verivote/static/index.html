@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VeriVote-GS15 — Cryptographic Voting Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-panel: #121a2f;
+      --bg-card: #18223d;
+      --bg-input: #0e1528;
+      --border: #27355a;
+      --text: #e8eefc;
+      --muted: #93a4cc;
+      --accent: #4f8cff;
+      --accent-hover: #3b78f0;
+      --ok: #19c37d;
+      --ok-bg: rgba(25, 195, 125, 0.14);
+      --fail: #ff5c77;
+      --fail-bg: rgba(255, 92, 119, 0.14);
+      --warn: #f5b742;
+      --warn-bg: rgba(245, 183, 66, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #162347 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f8cff, #19c37d);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #08101f;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .pill.ok { border-color: rgba(25, 195, 125, 0.45); background: var(--ok-bg); color: var(--ok); }
+    .pill.fail { border-color: rgba(255, 92, 119, 0.45); background: var(--fail-bg); color: var(--fail); }
+    .pill.warn { border-color: rgba(245, 183, 66, 0.45); background: var(--warn-bg); color: var(--warn); }
+
+    nav.tabs {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .card h2 {
+      margin: 0 0 6px 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card h3 {
+      margin: 14px 0 8px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+
+    .sub {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .form-row {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(79, 140, 255, 0.4);
+      border-color: var(--accent);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      margin: 8px 0 12px 0;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    button.btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    button.btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #1f2d4f;
+    }
+
+    button.btn:active:not(:disabled) { transform: translateY(1px); }
+    button.btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    button.btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    button.btn.ok {
+      background: rgba(25, 195, 125, 0.2);
+      border-color: rgba(25, 195, 125, 0.5);
+      color: var(--ok);
+    }
+
+    button.btn.danger {
+      background: rgba(255, 92, 119, 0.18);
+      border-color: rgba(255, 92, 119, 0.5);
+      color: var(--fail);
+    }
+
+    button.btn.warn {
+      background: rgba(245, 183, 66, 0.18);
+      border-color: rgba(245, 183, 66, 0.5);
+      color: var(--warn);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .metric {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+
+    .metric .value {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .kv-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .kv-item .k { color: var(--muted); white-space: nowrap; }
+    .kv-item .v { font-family: var(--mono); text-align: right; word-break: break-all; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .chain-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .block-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ok);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .block-card.broken { border-left-color: var(--fail); }
+    .block-card.warn-card { border-left-color: var(--warn); }
+
+    .block-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .block-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .field-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    .field-box .fk {
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .field-box .fv {
+      font-family: var(--mono);
+      word-break: break-all;
+      margin-top: 2px;
+    }
+
+    .audit-checks {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .audit-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .audit-row.ok { border-color: rgba(25, 195, 125, 0.45); background: var(--ok-bg); }
+    .audit-row.fail { border-color: rgba(255, 92, 119, 0.45); background: var(--fail-bg); }
+
+    pre.code-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow: auto;
+      max-height: 460px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 8px 0 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: 440px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #162241;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      font-size: 13px;
+      z-index: 50;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+    .toast.ok { border-color: var(--ok); }
+    .toast.fail { border-color: var(--fail); }
+
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">GS15</div>
+        <div>
+          <h1>VeriVote-GS15 Dashboard</h1>
+          <p>Zero-Crypto-Stdlib Verifiable Electronic Voting Lab</p>
+        </div>
+      </div>
+      <div class="status-strip" id="topStatusStrip">
+        <span class="pill" id="pillElection">No Election</span>
+        <span class="pill" id="pillBallots">0 Ballots</span>
+        <span class="pill" id="pillTally">Tally: —</span>
+        <span class="pill" id="pillAudit">Audit: —</span>
+        <span class="pill" id="pillWorkdir">workdir: —</span>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="studio">1. Election Studio</button>
+      <button class="tab-btn" data-tab="inspector">2. Hash-Chain Inspector</button>
+      <button class="tab-btn" data-tab="attacks">3. Attack Playground</button>
+      <button class="tab-btn" data-tab="peek">4. Crypto / Code Peek</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- VIEW 1: ELECTION STUDIO -->
+    <section id="view-studio" class="view active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Phase 1 — Election Setup</h2>
+          <p class="sub">Generates domain parameters, authority/tally/archive keys, voter certificates, and genesis board.</p>
+          <div class="form-row">
+            <label for="setupQuestion">Referendum Question</label>
+            <input id="setupQuestion" type="text" value="Approve VeriVote-GS15?" />
+          </div>
+          <div class="form-inline">
+            <div class="form-row">
+              <label for="setupNumVoters">Number of Voters</label>
+              <input id="setupNumVoters" type="number" min="1" max="500" value="5" />
+            </div>
+            <div class="form-row">
+              <label for="setupMode">Security Mode</label>
+              <select id="setupMode">
+                <option value="demo" selected>demo (128-bit ElGamal/DSA, 256-bit Rabin)</option>
+                <option value="production">production (1024-bit ElGamal/DSA/Rabin)</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnSetup">Run Setup (Keygen + Certify)</button>
+            <button class="btn" id="btnRefreshState">Refresh State</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Phase 2 — Cast Ballot</h2>
+          <p class="sub">Encrypts choice (0/1) with ElGamal-GS, signs deterministically with DSA-GS, and chains onto board.jsonl.</p>
+          <div class="form-inline">
+            <div class="form-row">
+              <label for="voteVoterId">Voter ID</label>
+              <select id="voteVoterId"></select>
+            </div>
+            <div class="form-row">
+              <label for="voteChoice">Choice</label>
+              <select id="voteChoice">
+                <option value="YES">YES (1)</option>
+                <option value="NO">NO (0)</option>
+              </select>
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="voteTamperSig" />
+            <span>Corrupt DSA signature (live invalid-signature exclusion demo)</span>
+          </label>
+          <div class="btn-row">
+            <button class="btn primary" id="btnVote">Cast Ballot</button>
+            <button class="btn warn" id="btnVoteDuplicate" title="Vote again with the same voter to demo last-valid-ballot retention">Cast Duplicate (Flip Choice)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-16">
+        <div class="card">
+          <h2>Phases 3–5 — Tally, ZKP, Archive &amp; Audit</h2>
+          <p class="sub">Homomorphic product, Baby-Step/Giant-Step tally decryption, Chaum-Pedersen ZKP, Rabin+AES-CTR archive, and 8-point audit.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="btnTally">Tally + Chaum-Pedersen ZKP</button>
+            <button class="btn ok" id="btnArchive">Archive (AES-CTR + Rabin)</button>
+            <button class="btn" id="btnStudioAudit">Run Full Audit</button>
+          </div>
+
+          <h3>Live Tally &amp; ZKP Summary</h3>
+          <div class="metrics">
+            <div class="metric">
+              <div class="label">YES Tally (T)</div>
+              <div class="value" id="statT">—</div>
+            </div>
+            <div class="metric">
+              <div class="label">Valid Counted</div>
+              <div class="value" id="statValid">—</div>
+            </div>
+            <div class="metric">
+              <div class="label">Total Ballots</div>
+              <div class="value" id="statTotal">0</div>
+            </div>
+            <div class="metric">
+              <div class="label">ZKP Status</div>
+              <div class="value" id="statZkp" style="font-size:16px;">—</div>
+            </div>
+          </div>
+
+          <div class="kv-list" id="studioSummaryKv"></div>
+        </div>
+
+        <div class="card">
+          <h2>Counted Voters &amp; Exclusions</h2>
+          <p class="sub">Deterministic last-valid-ballot retention: invalid signatures, out-of-subgroup ciphertexts, and superseded votes are excluded.</p>
+          <h3>Counted Voters</h3>
+          <div id="countedVotersBox" class="btn-row"></div>
+          <h3>Exclusions Log</h3>
+          <table>
+            <thead>
+              <tr><th>Ballot #</th><th>Voter</th><th>Exclusion Reason</th></tr>
+            </thead>
+            <tbody id="exclusionsBody">
+              <tr><td colspan="3" style="color:var(--muted);">No exclusions recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: HASH-CHAIN INSPECTOR -->
+    <section id="view-inspector" class="view">
+      <div class="card">
+        <h2>
+          <span>Hash-Chain Inspector &amp; Tamper Lab</span>
+          <span id="chainBadge" class="pill">—</span>
+        </h2>
+        <p class="sub">Inspect every line of <code>board.jsonl</code>, simulate bulletin board tampering, restore the clean backup snapshot, and run the 8-check <code>gsaudit</code> verifier.</p>
+
+        <div class="kv-list" id="chainMetaKv"></div>
+
+        <div class="btn-row mt-12" style="align-items:center;">
+          <label for="tamperLine" style="margin:0;">Target Line #:</label>
+          <input id="tamperLine" type="number" min="0" value="0" style="width:90px;" />
+          <button class="btn danger" id="btnTamperModify">Modify (a + 1)</button>
+          <button class="btn danger" id="btnTamperDelete">Delete Line</button>
+          <button class="btn warn" id="btnTamperReorder">Reorder Adjacent</button>
+          <button class="btn ok" id="btnTamperRestore" disabled>Restore Clean Board</button>
+          <button class="btn primary" id="btnInspectorAudit">Run Audit (gsaudit)</button>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-16">
+        <div class="card">
+          <h2>Bulletin Board Blocks (board.jsonl)</h2>
+          <div id="boardBlocksList" class="chain-list"></div>
+        </div>
+        <div class="card">
+          <h2>
+            <span>Universal Audit Checks (8 Checks)</span>
+            <span id="auditBadge" class="pill">Not Run</span>
+          </h2>
+          <div id="auditChecksList" class="audit-checks">
+            <div style="color:var(--muted);font-size:13px;">Run Tally, Archive, and Audit to inspect all 8 verification checks.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ATTACK PLAYGROUND -->
+    <section id="view-attacks" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>Attack 1 — DSA-GS Nonce Reuse</span>
+            <span class="pill" id="atk1Badge">Idle</span>
+          </h2>
+          <p class="sub">Reusing ephemeral nonce <code>k</code> across two digests leaks <code>k</code> and private key <code>x</code> algebraically; compares against deterministic KDF-GS signing.</p>
+          <button class="btn primary" id="btnAtk1">Run Attack 1</button>
+          <div id="atk1Output" class="mt-12"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Attack 2 — 32-Bit Birthday Collision</span>
+            <span class="pill" id="atk2Badge">Idle</span>
+          </h2>
+          <p class="sub">Finds a collision on the leading 32 bits (4 bytes) of <code>HASH-GS-128</code> (~65,536 expected attempts, ~15–30 seconds).</p>
+          <button class="btn primary" id="btnAtk2">Run Attack 2 (32-bit)</button>
+          <div id="atk2Output" class="mt-12"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Attack 3 — 20-Bit Weak DRBG-GS Seed</span>
+            <span class="pill" id="atk3Badge">Idle</span>
+          </h2>
+          <p class="sub">Recovers a weak 20-bit BBS state from 8 leaked nonce bytes, predicts the victim's DSA private key, and forges a valid signed ballot.</p>
+          <button class="btn primary" id="btnAtk3">Run Attack 3</button>
+          <div id="atk3Output" class="mt-12"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Attack 4 — Board Tamper Diagnostics</span>
+            <span class="pill" id="atk4Badge">Idle</span>
+          </h2>
+          <p class="sub">Builds a clean 5-voter demo election, runs isolated <code>modify</code>, <code>delete</code>, and <code>reorder</code> attacks, and collects exact <code>gsaudit</code> failure causes.</p>
+          <button class="btn primary" id="btnAtk4">Run Attack 4</button>
+          <div id="atk4Output" class="mt-12"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: CRYPTO / CODE PEEK -->
+    <section id="view-peek" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Raw Election Artifacts Inspector</h2>
+          <p class="sub">Inspect exact canonical JSON artifacts, subgroup elements, ZKP commitments, and board lines in the active workspace.</p>
+          <div class="btn-row" id="artifactSelectorRow">
+            <button class="btn primary" data-art="election">election.json</button>
+            <button class="btn" data-art="voters">voters.json</button>
+            <button class="btn" data-art="board">board.jsonl</button>
+            <button class="btn" data-art="result">result.json</button>
+            <button class="btn" data-art="archive">archive.json</button>
+            <button class="btn" data-art="audit">gsaudit</button>
+          </div>
+          <pre id="artifactPre" class="code-box">Select an artifact above.</pre>
+        </div>
+
+        <div class="card">
+          <h2>--demo vs --production Benchmark</h2>
+          <p class="sub">Live timing comparison of 128-bit/256-bit (demo) vs 1024-bit (production) parameter generation and keygen.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="btnBenchmark">Run Live Benchmark</button>
+          </div>
+          <div id="benchmarkContainer" class="mt-12">
+            <div style="color:var(--muted);font-size:13px;">Click "Run Live Benchmark" to measure <code>elgamal_generate_params</code>, <code>elgamal_keygen</code>, <code>rabin_keygen</code>, and <code>dsa_keygen</code>.</div>
+          </div>
+
+          <h3 class="mt-16">Stage Timings (Current Workspace)</h3>
+          <div id="stageTimingsList" class="kv-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      let currentState = null;
+      let activeArtifact = "election";
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function shortVal(val, maxLen = 42) {
+        const s = String(val);
+        if (s.length <= maxLen) return s;
+        return s.slice(0, 22) + "…" + s.slice(-14);
+      }
+
+      function showToast(msg, kind = "ok") {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.className = "toast show " + kind;
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.className = "toast";
+        }, 4200);
+      }
+
+      async function api(method, path, body = null) {
+        const opts = { method, headers: {} };
+        if (body !== null) {
+          opts.headers["Content-Type"] = "application/json";
+          opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(path, opts);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || ("HTTP " + res.status));
+        }
+        return data;
+      }
+
+      async function withBusy(btn, label, fn) {
+        const prev = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = label;
+        try {
+          return await fn();
+        } catch (err) {
+          showToast(err.message || String(err), "fail");
+          throw err;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = prev;
+        }
+      }
+
+      function renderState(state) {
+        currentState = state;
+        const election = state.election;
+        const voters = state.voters;
+        const board = state.board || { entries: [], raw_lines: [], chain_valid: true };
+        const result = state.result;
+        const archive = state.archive;
+        const audit = state.audit;
+
+        // Top status pills
+        const pillElection = document.getElementById("pillElection");
+        if (election && !election._error) {
+          pillElection.textContent = `${election.id} (${election.mode})`;
+          pillElection.className = "pill ok";
+        } else {
+          pillElection.textContent = "No Election";
+          pillElection.className = "pill";
+        }
+
+        const pillBallots = document.getElementById("pillBallots");
+        const count = (board.entries || []).length;
+        pillBallots.textContent = `${count} Ballot${count === 1 ? "" : "s"}`;
+        pillBallots.className = state.tampered ? "pill fail" : (count > 0 ? "pill ok" : "pill");
+
+        const pillTally = document.getElementById("pillTally");
+        if (result && !result._error) {
+          pillTally.textContent = `Tally: T=${result.T} / ${result.valid_ballots_counted}`;
+          pillTally.className = "pill ok";
+        } else {
+          pillTally.textContent = "Tally: —";
+          pillTally.className = "pill";
+        }
+
+        const pillAudit = document.getElementById("pillAudit");
+        if (audit && !audit._error) {
+          pillAudit.textContent = `Audit: ${audit.overall}`;
+          pillAudit.className = audit.overall === "OK" ? "pill ok" : "pill fail";
+        } else {
+          pillAudit.textContent = "Audit: —";
+          pillAudit.className = "pill";
+        }
+
+        document.getElementById("pillWorkdir").textContent = "workdir: " + shortVal(state.workdir, 36);
+
+        // Voter dropdown
+        const voterSelect = document.getElementById("voteVoterId");
+        const prevSelected = voterSelect.value;
+        voterSelect.innerHTML = "";
+        if (voters && Array.isArray(voters.voters) && voters.voters.length > 0) {
+          voters.voters.forEach((v) => {
+            const opt = document.createElement("option");
+            opt.value = v.voter_id;
+            opt.textContent = v.voter_id;
+            voterSelect.appendChild(opt);
+          });
+          if (Array.from(voterSelect.options).some((o) => o.value === prevSelected)) {
+            voterSelect.value = prevSelected;
+          }
+        } else {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "(Run Setup first)";
+          voterSelect.appendChild(opt);
+        }
+
+        // Studio tally metrics
+        document.getElementById("statT").textContent = result && !result._error ? String(result.T) : "—";
+        document.getElementById("statValid").textContent = result && !result._error ? String(result.valid_ballots_counted) : "—";
+        document.getElementById("statTotal").textContent = String(count);
+
+        const statZkp = document.getElementById("statZkp");
+        let zkpLabel = "—";
+        let zkpColor = "var(--text)";
+        if (audit && Array.isArray(audit.checks)) {
+          const zkpCheck = audit.checks.find((c) => c.name === "zkp_decryption_proof");
+          if (zkpCheck) {
+            zkpLabel = zkpCheck.status;
+            zkpColor = zkpCheck.status === "OK" ? "var(--ok)" : "var(--fail)";
+          }
+        } else if (result && result.zkp) {
+          zkpLabel = "PROVED";
+          zkpColor = "var(--warn)";
+        }
+        statZkp.textContent = zkpLabel;
+        statZkp.style.color = zkpColor;
+
+        const kvItems = [];
+        if (election && !election._error) {
+          kvItems.push(["Question", election.question]);
+        }
+        if (result && !result._error) {
+          kvItems.push(["NO Votes", String(result.valid_ballots_counted - result.T)]);
+          kvItems.push(["h_board", result.h_board]);
+          if (result.zkp) {
+            kvItems.push(["ZKP (a1, a2)", `(${shortVal(result.zkp.a1, 20)}, ${shortVal(result.zkp.a2, 20)})`]);
+            kvItems.push(["ZKP (c, z)", `(${shortVal(result.zkp.c, 20)}, ${shortVal(result.zkp.z, 20)})`]);
+          }
+        }
+        if (archive && !archive._error) {
+          kvItems.push(["Archive Hash", archive.archive_hash]);
+          kvItems.push(["Archive Size", `${archive.size} bytes (nonce=${archive.nonce})`]);
+        }
+        document.getElementById("studioSummaryKv").innerHTML = kvItems
+          .map(([k, v]) => `<div class="kv-item"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`)
+          .join("");
+
+        // Counted voters & exclusions
+        const cvBox = document.getElementById("countedVotersBox");
+        if (result && Array.isArray(result.counted_voters) && result.counted_voters.length > 0) {
+          cvBox.innerHTML = result.counted_voters
+            .map((vid) => `<span class="pill ok">${esc(vid)}</span>`)
+            .join("");
+        } else {
+          cvBox.innerHTML = `<span style="color:var(--muted);font-size:13px;">No tallied voters yet.</span>`;
+        }
+
+        const excBody = document.getElementById("exclusionsBody");
+        if (result && Array.isArray(result.exclusions) && result.exclusions.length > 0) {
+          excBody.innerHTML = result.exclusions
+            .map((ex) => `<tr><td class="mono">#${esc(ex.num)}</td><td>${esc(ex.voter)}</td><td><span class="pill warn">${esc(ex.reason)}</span></td></tr>`)
+            .join("");
+        } else {
+          excBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">No exclusions recorded.</td></tr>`;
+        }
+
+        // Inspector meta & blocks
+        const chainBadge = document.getElementById("chainBadge");
+        if (state.tampered) {
+          chainBadge.textContent = "TAMPERED (Clean backup available)";
+          chainBadge.className = "pill fail";
+        } else if (!board.chain_valid) {
+          chainBadge.textContent = "CHAIN BROKEN";
+          chainBadge.className = "pill fail";
+        } else if (count === 0) {
+          chainBadge.textContent = "GENESIS (Empty)";
+          chainBadge.className = "pill";
+        } else {
+          chainBadge.textContent = "CHAIN INTACT";
+          chainBadge.className = "pill ok";
+        }
+
+        document.getElementById("btnTamperRestore").disabled = !state.has_clean_backup;
+
+        const chainMeta = [
+          ["Genesis Hash (h_0)", board.genesis_hash || "—"],
+          ["Current Tip (h_board)", board.h_board || "broken / none"],
+          ["Clean Backup Stored", state.has_clean_backup ? "Yes" : "No"],
+        ];
+        document.getElementById("chainMetaKv").innerHTML = chainMeta
+          .map(([k, v]) => `<div class="kv-item"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`)
+          .join("");
+
+        const blocksEl = document.getElementById("boardBlocksList");
+        if (!board.entries || board.entries.length === 0) {
+          blocksEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">Board is empty. Cast ballots in Election Studio first.</div>`;
+        } else {
+          blocksEl.innerHTML = board.entries
+            .map((b) => {
+              if (b.parse_error) {
+                return `<div class="block-card broken">
+                  <div class="block-head"><strong>Line #${esc(b.index)}</strong><span class="pill fail">PARSE ERROR</span></div>
+                  <div class="mono">${esc(b.parse_error)}</div>
+                  <pre class="code-box">${esc(b.raw)}</pre>
+                </div>`;
+              }
+              const cardCls = !b.chain_ok ? "broken" : (b.sig_valid === false || b.subgroup_ok === false ? "warn-card" : "");
+              const chainPill = b.chain_ok ? `<span class="pill ok">chain OK</span>` : `<span class="pill fail">chain FAIL</span>`;
+              const sigPill = b.sig_valid === null ? "" : (b.sig_valid ? `<span class="pill ok">sig OK</span>` : `<span class="pill fail">sig INVALID</span>`);
+              const subPill = b.subgroup_ok === null ? "" : (b.subgroup_ok ? `<span class="pill ok">subgroup OK</span>` : `<span class="pill fail">out of subgroup</span>`);
+              return `<div class="block-card ${cardCls}">
+                <div class="block-head">
+                  <div><strong>Line #${esc(b.index)}</strong> (<code>num=${esc(b.num)}</code>) — Voter <strong>${esc(b.voter)}</strong></div>
+                  <div class="btn-row" style="margin:0;">${chainPill}${sigPill}${subPill}</div>
+                </div>
+                <div class="block-grid">
+                  <div class="field-box"><div class="fk">prev_hash</div><div class="fv">${esc(b.prev_hash)}</div></div>
+                  <div class="field-box"><div class="fk">running h_{i+1}</div><div class="fv">${esc(b.computed_hash || "—")}</div></div>
+                  <div class="field-box"><div class="fk">ElGamal (a, b)</div><div class="fv">(${esc(shortVal(b.a, 24))}, ${esc(shortVal(b.b, 24))})</div></div>
+                  <div class="field-box"><div class="fk">DSA Sig (r, s)</div><div class="fv">(${esc(shortVal(b.sig[0], 24))}, ${esc(shortVal(b.sig[1], 24))})</div></div>
+                </div>
+              </div>`;
+            })
+            .join("");
+        }
+
+        // Audit checks
+        const auditBadge = document.getElementById("auditBadge");
+        const auditList = document.getElementById("auditChecksList");
+        if (audit && Array.isArray(audit.checks)) {
+          auditBadge.textContent = audit.overall;
+          auditBadge.className = audit.overall === "OK" ? "pill ok" : "pill fail";
+          auditList.innerHTML = audit.checks
+            .map((chk) => {
+              const cls = chk.status === "OK" ? "ok" : "fail";
+              return `<div class="audit-row ${cls}">
+                <div>
+                  <strong class="mono">${esc(chk.name)}</strong>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(chk.cause)}</div>
+                </div>
+                <span class="pill ${cls}">${esc(chk.status)}</span>
+              </div>`;
+            })
+            .join("");
+        } else {
+          auditBadge.textContent = "Not Run";
+          auditBadge.className = "pill";
+          auditList.innerHTML = `<div style="color:var(--muted);font-size:13px;">Run Tally, Archive, and Audit to inspect all 8 verification checks.</div>`;
+        }
+
+        // Artifact peek & stage timings
+        renderArtifactPeek();
+        renderTimings(state.timings || {});
+      }
+
+      function renderArtifactPeek() {
+        const pre = document.getElementById("artifactPre");
+        if (!currentState) {
+          pre.textContent = "Loading state...";
+          return;
+        }
+        let content = null;
+        if (activeArtifact === "board") {
+          const lines = (currentState.board && currentState.board.raw_lines) || [];
+          content = lines.length ? lines.join("\n") : "(board.jsonl is empty)";
+        } else {
+          const obj = currentState[activeArtifact];
+          content = obj !== null && obj !== undefined ? JSON.stringify(obj, null, 2) : `(${activeArtifact} not generated yet)`;
+        }
+        pre.textContent = content;
+      }
+
+      function renderTimings(timings) {
+        const el = document.getElementById("stageTimingsList");
+        const entries = Object.entries(timings).filter(([k]) => k !== "benchmark");
+        if (entries.length === 0) {
+          el.innerHTML = `<div style="color:var(--muted);font-size:13px;">No stage timings recorded in this session yet.</div>`;
+        } else {
+          el.innerHTML = entries
+            .map(([k, v]) => `<div class="kv-item"><span class="k">${esc(k)}</span><span class="v">${esc(v)} s</span></div>`)
+            .join("");
+        }
+        if (timings.benchmark) {
+          renderBenchmark(timings.benchmark);
+        }
+      }
+
+      function renderBenchmark(data) {
+        const box = document.getElementById("benchmarkContainer");
+        const rows = [
+          ["elgamal_generate_params", "ElGamal Params (safe prime)"],
+          ["elgamal_keygen", "ElGamal Keygen"],
+          ["rabin_keygen", "Rabin-GS Keygen"],
+          ["dsa_keygen", "DSA-GS Keygen"],
+          ["total_seconds", "Total"],
+        ];
+        box.innerHTML = `<table>
+          <thead><tr><th>Primitive</th><th>--demo (s)</th><th>--production (s)</th><th>Ratio (prod/demo)</th></tr></thead>
+          <tbody>
+            ${rows.map(([key, label]) => `<tr>
+              <td>${esc(label)}</td>
+              <td class="mono">${esc(data.demo[key])}</td>
+              <td class="mono">${esc(data.production[key])}</td>
+              <td class="mono">${esc(data.speedup_production_over_demo[key])}x</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+      }
+
+      async function refreshState() {
+        const state = await api("GET", "/api/state");
+        renderState(state);
+        return state;
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("view-" + tab).classList.add("active");
+        });
+      });
+
+      // Artifact selector
+      document.getElementById("artifactSelectorRow").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-art]");
+        if (!btn) return;
+        activeArtifact = btn.dataset.art;
+        document.querySelectorAll("#artifactSelectorRow button").forEach((b) => {
+          b.className = b === btn ? "btn primary" : "btn";
+        });
+        renderArtifactPeek();
+      });
+
+      // Studio actions
+      document.getElementById("btnRefreshState").addEventListener("click", async (ev) => {
+        await withBusy(ev.currentTarget, "Refreshing...", async () => {
+          await refreshState();
+          showToast("Workspace state refreshed.");
+        });
+      });
+
+      document.getElementById("btnSetup").addEventListener("click", async (ev) => {
+        const question = document.getElementById("setupQuestion").value.trim();
+        const numVoters = parseInt(document.getElementById("setupNumVoters").value, 10);
+        const mode = document.getElementById("setupMode").value;
+        await withBusy(ev.currentTarget, "Generating Keys...", async () => {
+          const state = await api("POST", "/api/setup", {
+            question,
+            num_voters: numVoters,
+            mode,
+          });
+          renderState(state);
+          showToast(`Setup complete (${mode}, ${numVoters} voters).`);
+        });
+      });
+
+      document.getElementById("btnVote").addEventListener("click", async (ev) => {
+        const voterId = document.getElementById("voteVoterId").value;
+        const choice = document.getElementById("voteChoice").value;
+        const tamperSig = document.getElementById("voteTamperSig").checked;
+        await withBusy(ev.currentTarget, "Casting...", async () => {
+          const res = await api("POST", "/api/vote", {
+            voter_id: voterId,
+            choice,
+            tamper_sig: tamperSig,
+          });
+          renderState(res.state);
+          showToast(
+            `Ballot #${res.ballot.num} cast for ${res.ballot.voter}` +
+              (tamperSig ? " (corrupted signature)" : "")
+          );
+        });
+      });
+
+      document.getElementById("btnVoteDuplicate").addEventListener("click", async (ev) => {
+        const voterId = document.getElementById("voteVoterId").value;
+        const currentChoice = document.getElementById("voteChoice").value;
+        const flipped = currentChoice === "YES" ? "NO" : "YES";
+        document.getElementById("voteChoice").value = flipped;
+        await withBusy(ev.currentTarget, "Casting Duplicate...", async () => {
+          const res = await api("POST", "/api/vote", {
+            voter_id: voterId,
+            choice: flipped,
+            tamper_sig: false,
+          });
+          renderState(res.state);
+          showToast(`Duplicate ballot #${res.ballot.num} (${flipped}) cast for ${voterId}.`);
+        });
+      });
+
+      document.getElementById("btnTally").addEventListener("click", async (ev) => {
+        await withBusy(ev.currentTarget, "Tallying...", async () => {
+          const state = await api("POST", "/api/tally", {});
+          renderState(state);
+          showToast(`Tally complete: T = ${state.result.T}`);
+        });
+      });
+
+      document.getElementById("btnArchive").addEventListener("click", async (ev) => {
+        await withBusy(ev.currentTarget, "Archiving...", async () => {
+          const state = await api("POST", "/api/archive", {});
+          renderState(state);
+          showToast("Encrypted archive.bin & signed archive.json created.");
+        });
+      });
+
+      async function runAuditAction(btn) {
+        await withBusy(btn, "Auditing...", async () => {
+          const res = await api("POST", "/api/audit", {});
+          renderState(res.state);
+          const ok = res.audit.overall === "OK";
+          showToast(`Audit finished: overall = ${res.audit.overall}`, ok ? "ok" : "fail");
+        });
+      }
+
+      document.getElementById("btnStudioAudit").addEventListener("click", (ev) => runAuditAction(ev.currentTarget));
+      document.getElementById("btnInspectorAudit").addEventListener("click", (ev) => runAuditAction(ev.currentTarget));
+
+      // Tamper actions
+      async function runTamperAction(btn, action) {
+        const line = parseInt(document.getElementById("tamperLine").value, 10) || 0;
+        await withBusy(btn, "Applying...", async () => {
+          const state = await api("POST", "/api/board/tamper", { action, line });
+          renderState(state);
+          showToast(
+            action === "restore" ? "Clean board.jsonl restored." : `Applied '${action}' tamper on board.jsonl.`,
+            action === "restore" ? "ok" : "fail"
+          );
+        });
+      }
+
+      document.getElementById("btnTamperModify").addEventListener("click", (ev) => runTamperAction(ev.currentTarget, "modify"));
+      document.getElementById("btnTamperDelete").addEventListener("click", (ev) => runTamperAction(ev.currentTarget, "delete"));
+      document.getElementById("btnTamperReorder").addEventListener("click", (ev) => runTamperAction(ev.currentTarget, "reorder"));
+      document.getElementById("btnTamperRestore").addEventListener("click", (ev) => runTamperAction(ev.currentTarget, "restore"));
+
+      // Attacks
+      function renderKv(pairs) {
+        return `<div class="kv-list">${pairs
+          .map(([k, v]) => `<div class="kv-item"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`)
+          .join("")}</div>`;
+      }
+
+      document.getElementById("btnAtk1").addEventListener("click", async (ev) => {
+        const badge = document.getElementById("atk1Badge");
+        badge.textContent = "Running...";
+        badge.className = "pill warn";
+        await withBusy(ev.currentTarget, "Running...", async () => {
+          const d = await api("POST", "/api/attack/1", {});
+          badge.textContent = d.verified ? "VERIFIED" : "FAILED";
+          badge.className = d.verified ? "pill ok" : "pill fail";
+          document.getElementById("atk1Output").innerHTML = renderKv([
+            ["Parameters (p, q, g)", `(${d.p}, ${d.q}, ${d.g})`],
+            ["Public Key y = g^x mod p", `${d.y} (matches g^recovered_x: ${d.public_key_matches})`],
+            ["True / Recovered Nonce k", `${d.k} / ${d.recovered_k}`],
+            ["True / Recovered Key x", `${d.x} / ${d.recovered_x}`],
+            ["Reused sig1 / sig2", `[${d.sig1.join(", ")}] / [${d.sig2.join(", ")}]`],
+            ["KDF-GS Deterministic Defense", d.deterministic_defense.distinct_signatures_and_nonces ? "Distinct nonces & sigs OK" : "FAIL"],
+          ]);
+          showToast("Attack 1 completed.");
+        });
+      });
+
+      document.getElementById("btnAtk2").addEventListener("click", async (ev) => {
+        const badge = document.getElementById("atk2Badge");
+        badge.textContent = "Searching (~20s)...";
+        badge.className = "pill warn";
+        await withBusy(ev.currentTarget, "Searching 32-bit...", async () => {
+          const d = await api("POST", "/api/attack/2", { bits: 32 });
+          badge.textContent = d.verified ? "COLLISION FOUND" : "FAILED";
+          badge.className = d.verified ? "pill ok" : "pill fail";
+          document.getElementById("atk2Output").innerHTML = renderKv([
+            ["Truncated Width", `${d.bits} bits (${d.bits / 8} bytes)`],
+            ["Attempts vs sqrt(2^32)", `${d.attempts} vs ${d.theoretical_sqrt} (${d.ratio_to_sqrt.toFixed(3)}x)`],
+            ["Colliding Messages", `${d.msg1}  ==  ${d.msg2}`],
+            ["Shared Prefix Hex", d.prefix_hex],
+            ["Elapsed Time", `${d.elapsed_seconds.toFixed(2)} s`],
+          ]);
+          showToast(`Attack 2 found 32-bit collision in ${d.attempts} attempts.`);
+        });
+      });
+
+      document.getElementById("btnAtk3").addEventListener("click", async (ev) => {
+        const badge = document.getElementById("atk3Badge");
+        badge.textContent = "Brute-forcing...";
+        badge.className = "pill warn";
+        await withBusy(ev.currentTarget, "Running...", async () => {
+          const d = await api("POST", "/api/attack/3", {});
+          badge.textContent = d.verified ? "FORGERY VERIFIED" : "FAILED";
+          badge.className = d.verified ? "pill ok" : "pill fail";
+          document.getElementById("atk3Output").innerHTML = renderKv([
+            ["Seed Space", `${d.seed_bits} bits (${d.space_size} states)`],
+            ["True / Recovered Seed", `${d.true_seed} / ${d.recovered_seed}`],
+            ["Attempts / Rate", `${d.attempts} (${Math.round(d.attempts_per_second).toLocaleString()} /s)`],
+            ["Forged Ballot Signature", d.forged_ballot_verified ? "VALID (dsa_verify=True)" : "INVALID"],
+            ["128-bit Extrapolation", `${d.estimated_128bit_years.toExponential(2)} years`],
+          ]);
+          showToast("Attack 3 seed recovery & ballot forgery verified.");
+        });
+      });
+
+      document.getElementById("btnAtk4").addEventListener("click", async (ev) => {
+        const badge = document.getElementById("atk4Badge");
+        badge.textContent = "Running...";
+        badge.className = "pill warn";
+        await withBusy(ev.currentTarget, "Running...", async () => {
+          const d = await api("POST", "/api/attack/4", {});
+          badge.textContent = d.verified ? "ALL 3 DETECTED" : "FAILED";
+          badge.className = d.verified ? "pill ok" : "pill fail";
+          const modeBlocks = Object.entries(d.modes)
+            .map(([mode, info]) => {
+              const causes = info.failed_checks.map((c) => `${c.name}: ${c.cause}`).join(" | ");
+              return [`${mode} (${info.overall})`, causes];
+            });
+          document.getElementById("atk4Output").innerHTML = renderKv([
+            ["Baseline Audit", d.baseline_overall],
+            ...modeBlocks,
+          ]);
+          showToast("Attack 4 tamper detection verified across all 3 modes.");
+        });
+      });
+
+      // Benchmark
+      document.getElementById("btnBenchmark").addEventListener("click", async (ev) => {
+        await withBusy(ev.currentTarget, "Benchmarking...", async () => {
+          const data = await api("POST", "/api/benchmark", {});
+          renderBenchmark(data);
+          showToast(`Benchmark completed in ${data.elapsed_seconds}s.`);
+        });
+      });
+
+      // Initial load
+      refreshState().catch((err) => showToast("Failed to load initial state: " + err.message, "fail"));
+    })();
+  </script>
+</body>
+</html>
