@@ -12,8 +12,10 @@ Currently implemented:
 - Block 3: HASH-GS-128 (Matyas-Meyer-Oseas hash over AES-GS-128 with MD padding).
 - Block 4: KDF-GS & DRBG-GS (MGF1 key derivation over HASH-GS-128, Blum prime/modulus
   helpers, and Modified Blum-Blum-Shub DRBG with automatic reseeding).
+- Block 5: ElGamal-GS, Baby-Step/Giant-Step (BSGS), and Chaum-Pedersen ZKP decryption proof.
 """
 
+import math
 import os
 import random
 from typing import Callable, Iterable, Optional
@@ -668,3 +670,330 @@ class DrbgGS:
         if low > high:
             raise ValueError("low must be <= high")
         return low + self.random_below(high - low + 1)
+
+
+# =============================================================================
+# BLOCK 5 - ELGAMAL-GS, BSGS, AND CHAUM-PEDERSEN ZKP
+# =============================================================================
+
+def is_in_subgroup(val: int, p: int, q: int) -> bool:
+    """Return True iff `val` is an int (not bool) in [1, p - 1] with val^q == 1 mod p."""
+    if (
+        not isinstance(val, int) or isinstance(val, bool)
+        or not isinstance(p, int) or isinstance(p, bool)
+        or not isinstance(q, int) or isinstance(q, bool)
+    ):
+        return False
+    if p <= 2 or q < 1:
+        return False
+    return 1 <= val < p and pow(val, q, p) == 1
+
+
+def elgamal_generate_params(
+    bits: int = 1024,
+    drbg: Optional[DrbgGS] = None,
+) -> tuple[int, int, int]:
+    """Generate safe-prime ElGamal domain parameters (p, q, g) with p = 2*q + 1."""
+    _require_int(bits, "bits")
+    p, q = generate_safe_prime(bits)
+    rng = drbg or DrbgGS()
+
+    while True:
+        h_cand = rng.random_range(2, p - 2)
+        g = pow(h_cand, 2, p)
+        if g != 1 and pow(g, q, p) == 1:
+            return p, q, g
+
+
+def elgamal_keygen(
+    p: int,
+    q: int,
+    g: int,
+    drbg: Optional[DrbgGS] = None,
+) -> tuple[int, int]:
+    """Generate an ElGamal-GS keypair (x, h) where x in [2, q - 1] and h = g^x mod p."""
+    _require_int(p, "p")
+    _require_int(q, "q")
+    _require_int(g, "g")
+    if p <= 2 or q < 3:
+        raise ValueError("Invalid group parameters (require p > 2 and q >= 3)")
+    if not is_in_subgroup(g, p, q) or g == 1:
+        raise ValueError("g must be a non-identity element in the order-q subgroup")
+
+    rng = drbg or DrbgGS()
+    x = rng.random_range(2, q - 1)
+    h = pow(g, x, p)
+    return x, h
+
+
+def elgamal_encrypt(
+    p: int,
+    q: int,
+    g: int,
+    h: int,
+    v: int,
+    drbg: Optional[DrbgGS] = None,
+    r: Optional[int] = None,
+) -> tuple[int, int]:
+    """Encrypt small integer vote `v` exponentially: (a, b) = (g^r mod p, g^v * h^r mod p)."""
+    _require_int(p, "p")
+    _require_int(q, "q")
+    _require_int(g, "g")
+    _require_int(h, "h")
+    _require_int(v, "v")
+    if p <= 2 or q < 2:
+        raise ValueError("Invalid group parameters")
+    if not (0 <= v < q):
+        raise ValueError("Message v must satisfy 0 <= v < q")
+    if not is_in_subgroup(g, p, q) or not is_in_subgroup(h, p, q):
+        raise ValueError("g and h must belong to the order-q subgroup")
+
+    if r is None:
+        r = (drbg or DrbgGS()).random_range(1, q - 1)
+    else:
+        _require_int(r, "r")
+        if not (1 <= r < q):
+            raise ValueError("Randomness r must satisfy 1 <= r < q")
+
+    a = pow(g, r, p)
+    b = (pow(g, v, p) * pow(h, r, p)) % p
+    return a, b
+
+
+def elgamal_add(
+    p: int,
+    ciphertexts: Iterable[tuple[int, int]],
+    q: Optional[int] = None,
+) -> tuple[int, int]:
+    """Homomorphically aggregate ElGamal-GS ciphertexts by component-wise multiplication mod p."""
+    _require_int(p, "p")
+    if p <= 1:
+        raise ValueError("p must be greater than 1")
+    if q is not None:
+        _require_int(q, "q")
+        if q < 1:
+            raise ValueError("q must be at least 1")
+
+    agg_a, agg_b = 1, 1
+    for ct in ciphertexts:
+        if not isinstance(ct, (tuple, list)) or len(ct) != 2:
+            raise ValueError("Each ciphertext must be a 2-tuple (a, b)")
+        a, b = ct
+        _require_int(a, "a")
+        _require_int(b, "b")
+        if not (1 <= a < p and 1 <= b < p):
+            raise ValueError("Ciphertext components must satisfy 1 <= val < p")
+        if q is not None and not (is_in_subgroup(a, p, q) and is_in_subgroup(b, p, q)):
+            raise ValueError("Ciphertext element is outside the order-q subgroup")
+        agg_a = (agg_a * a) % p
+        agg_b = (agg_b * b) % p
+
+    return agg_a, agg_b
+
+
+def elgamal_decrypt_raw(
+    p: int,
+    x: int,
+    ciphertext: tuple[int, int],
+) -> int:
+    """Decrypt aggregated ElGamal ciphertext (A, B) to c = B * A^(-x) mod p = g^T mod p."""
+    _require_int(p, "p")
+    _require_int(x, "x")
+    if p <= 1:
+        raise ValueError("p must be greater than 1")
+    if x < 0:
+        raise ValueError("Secret key x must be non-negative")
+    if not isinstance(ciphertext, (tuple, list)) or len(ciphertext) != 2:
+        raise ValueError("ciphertext must be a 2-tuple (A, B)")
+
+    cap_a, cap_b = ciphertext
+    _require_int(cap_a, "A")
+    _require_int(cap_b, "B")
+    if not (1 <= cap_a < p and 1 <= cap_b < p):
+        raise ValueError("Ciphertext components must satisfy 1 <= val < p")
+
+    s = pow(cap_a, x, p)
+    s_inv = mod_inverse(s, p)
+    return (cap_b * s_inv) % p
+
+
+def bsgs(g: int, target: int, p: int, max_bound: int) -> int:
+    """Recover discrete logarithm T in [0, max_bound] with g^T == target (mod p)."""
+    _require_int(g, "g")
+    _require_int(target, "target")
+    _require_int(p, "p")
+    _require_int(max_bound, "max_bound")
+    if p <= 1:
+        raise ValueError("p must be greater than 1")
+    if max_bound < 0:
+        raise ValueError("max_bound must be non-negative")
+    if not (1 <= g < p and 1 <= target < p):
+        raise ValueError("g and target must satisfy 1 <= val < p")
+
+    # Table size m = ceil(sqrt(max_bound + 1))
+    m = math.isqrt(max_bound + 1)
+    if m * m < max_bound + 1:
+        m += 1
+
+    table: dict[int, int] = {}
+    cur = 1
+    for j in range(m):
+        if cur not in table:
+            table[cur] = j
+        cur = (cur * g) % p
+
+    factor = mod_inverse(pow(g, m, p), p)
+    gamma = target % p
+    steps = (max_bound // m) + 1
+
+    for i in range(steps):
+        if gamma in table:
+            tally = i * m + table[gamma]
+            if tally <= max_bound:
+                return tally
+        gamma = (gamma * factor) % p
+
+    raise ValueError("Discrete logarithm not reachable within max_bound")
+
+
+def elgamal_decrypt_tally(
+    p: int,
+    q: int,
+    g: int,
+    x: int,
+    ciphertext: tuple[int, int],
+    max_bound: int,
+) -> int:
+    """Decrypt aggregated ElGamal ciphertext and solve g^T == c (mod p) via BSGS."""
+    _require_int(q, "q")
+    if q < 1:
+        raise ValueError("q must be at least 1")
+    c = elgamal_decrypt_raw(p, x, ciphertext)
+    return bsgs(g, c, p, max_bound)
+
+
+def _zkp_challenge(
+    p: int,
+    q: int,
+    g: int,
+    h: int,
+    A: int,
+    B: int,
+    T: int,
+    a1: int,
+    a2: int,
+) -> int:
+    """Compute canonical Fiat-Shamir challenge c mod q for Chaum-Pedersen ZKP."""
+    parts = [b"GS15-CP-ZKP-v1"]
+    for val in (p, q, g, h, A, B, T, a1, a2):
+        encoded = int_to_bytes(val)
+        parts.append(int_to_bytes(len(encoded), 4))
+        parts.append(encoded)
+    return bytes_to_int(hash_gs(b"".join(parts))) % q
+
+
+def zkp_prove_decryption(
+    p: int,
+    q: int,
+    g: int,
+    x: int,
+    h: int,
+    A: int,
+    B: int,
+    T: int,
+    drbg: Optional[DrbgGS] = None,
+    w: Optional[int] = None,
+) -> dict[str, int]:
+    """Produce a non-interactive Chaum-Pedersen proof that (B / g^T) == A^x (mod p)."""
+    for val, name in (
+        (p, "p"), (q, "q"), (g, "g"), (x, "x"),
+        (h, "h"), (A, "A"), (B, "B"), (T, "T"),
+    ):
+        _require_int(val, name)
+
+    if p <= 2 or q < 2:
+        raise ValueError("Invalid group parameters")
+    if T < 0:
+        raise ValueError("T must be non-negative")
+    if (
+        not is_in_subgroup(g, p, q) or g == 1
+        or not is_in_subgroup(h, p, q)
+        or not is_in_subgroup(A, p, q)
+        or not is_in_subgroup(B, p, q)
+    ):
+        raise ValueError("Group parameters and ciphertext must belong to the order-q subgroup")
+    if x < 0 or pow(g, x, p) != h:
+        raise ValueError("Secret key x does not match public key h")
+
+    dec = (B * mod_inverse(pow(g, T, p), p)) % p
+    if dec != pow(A, x, p):
+        raise ValueError("T does not match decryption")
+
+    if w is None:
+        w = (drbg or DrbgGS()).random_range(1, q - 1)
+    else:
+        _require_int(w, "w")
+        if not (1 <= w < q):
+            raise ValueError("Witness nonce w must satisfy 1 <= w < q")
+
+    a1 = pow(g, w, p)
+    a2 = pow(A, w, p)
+    c = _zkp_challenge(p, q, g, h, A, B, T, a1, a2)
+    z = (w + c * x) % q
+    return {"a1": a1, "a2": a2, "c": c, "z": z}
+
+
+def zkp_verify_decryption(
+    p: int,
+    q: int,
+    g: int,
+    h: int,
+    A: int,
+    B: int,
+    T: int,
+    proof: dict[str, int],
+) -> bool:
+    """Verify a non-interactive Chaum-Pedersen decryption proof for tally T."""
+    for val in (p, q, g, h, A, B, T):
+        if not isinstance(val, int) or isinstance(val, bool):
+            return False
+
+    if not isinstance(proof, dict):
+        return False
+    for key in ("a1", "a2", "z"):
+        if key not in proof:
+            return False
+        v = proof[key]
+        if not isinstance(v, int) or isinstance(v, bool):
+            return False
+
+    a1 = proof["a1"]
+    a2 = proof["a2"]
+    z = proof["z"]
+
+    if "c" in proof:
+        c_given = proof["c"]
+        if not isinstance(c_given, int) or isinstance(c_given, bool):
+            return False
+
+    if p <= 2 or q < 2 or T < 0 or not (0 <= z < q):
+        return False
+    if (
+        not is_in_subgroup(g, p, q) or g == 1
+        or not is_in_subgroup(h, p, q)
+        or not is_in_subgroup(A, p, q)
+        or not is_in_subgroup(B, p, q)
+        or not is_in_subgroup(a1, p, q)
+        or not is_in_subgroup(a2, p, q)
+    ):
+        return False
+
+    c = _zkp_challenge(p, q, g, h, A, B, T, a1, a2)
+    if "c" in proof and proof["c"] != c:
+        return False
+
+    if pow(g, z, p) != (a1 * pow(h, c, p)) % p:
+        return False
+
+    dec = (B * mod_inverse(pow(g, T, p), p)) % p
+    return pow(A, z, p) == (a2 * pow(dec, c, p)) % p
