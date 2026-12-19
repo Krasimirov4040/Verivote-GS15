@@ -10,10 +10,13 @@ Currently implemented:
 - Block 2: AES-GS-128 (modified AES over GF(2^8)/0x11D, custom S-box, modified
   ShiftRows, Key Schedule, and CTR stream mode).
 - Block 3: HASH-GS-128 (Matyas-Meyer-Oseas hash over AES-GS-128 with MD padding).
+- Block 4: KDF-GS & DRBG-GS (MGF1 key derivation over HASH-GS-128, Blum prime/modulus
+  helpers, and Modified Blum-Blum-Shub DRBG with automatic reseeding).
 """
 
+import os
 import random
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 
 # =============================================================================
@@ -445,3 +448,223 @@ def hash_gs(data: bytes) -> bytes:
         state = bytes(a ^ b for a, b in zip(encrypted, block))
 
     return state
+
+
+# =============================================================================
+# BLOCK 4 - KDF-GS & DRBG-GS (KEY DERIVATION AND BLUM-BLUM-SHUB DRBG)
+# =============================================================================
+
+def _require_int(value: object, name: str) -> int:
+    """Validate that `value` is an int and explicitly not a bool."""
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ValueError(f"{name} must be an integer (not bool)")
+    return value
+
+
+def kdf_gs(seed: bytes, length: int) -> bytes:
+    """Derive `length` pseudorandom bytes from `seed` using MGF1 over HASH-GS-128."""
+    if not isinstance(seed, (bytes, bytearray)):
+        raise TypeError("seed must be bytes or bytearray")
+    _require_int(length, "length")
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    if length == 0:
+        return b""
+
+    seed_bytes = bytes(seed)
+    out = bytearray()
+    counter = 0
+    while len(out) < length:
+        if counter >= (1 << 32):
+            raise ValueError("Requested KDF output length exceeds maximum MGF1 range")
+        out.extend(hash_gs(seed_bytes + int_to_bytes(counter, 4)))
+        counter += 1
+
+    return bytes(out[:length])
+
+
+def generate_blum_prime(bits: int) -> int:
+    """Generate a Blum prime p (p % 4 == 3) with exact bit length `bits`.
+
+    Uses Python's `random` module strictly for prime candidate generation,
+    as explicitly permitted by Section 3 of the specification.
+    """
+    _require_int(bits, "bits")
+    if bits < 4:
+        raise ValueError("bits must be at least 4 (smallest 4-bit Blum prime is 11)")
+
+    top_bit = 1 << (bits - 1)
+    while True:
+        # Force MSB (exact bit length) and low 2 bits = 0b11 (odd and == 3 mod 4)
+        p = random.getrandbits(bits) | top_bit | 3
+        if p.bit_length() != bits:
+            continue
+        if any(p != sp and p % sp == 0 for sp in _SMALL_PRIMES):
+            continue
+        if miller_rabin(p):
+            return p
+
+
+def generate_blum_modulus(bits: int = 256) -> tuple[int, int, int]:
+    """Generate distinct Blum primes (p, q) and modulus n = p * q of `bits` total bits."""
+    _require_int(bits, "bits")
+    if bits < 16:
+        raise ValueError("bits must be at least 16")
+
+    p_bits = bits // 2
+    q_bits = bits - p_bits
+    p = generate_blum_prime(p_bits)
+    while True:
+        q = generate_blum_prime(q_bits)
+        if q != p:
+            return p, q, p * q
+
+
+class DrbgGS:
+    """Modified Blum-Blum-Shub deterministic random bit generator (DRBG-GS).
+
+    Outputs 1 byte (the least significant 8 bits of state) per squaring step
+    and automatically reseeds every `reseed_interval` output bytes (default 2^16).
+    """
+
+    RESEED_INTERVAL = 1 << 16  # 65536 output bytes
+
+    def __init__(
+        self,
+        nonce: Optional[bytes] = None,
+        p: Optional[int] = None,
+        q: Optional[int] = None,
+        n: Optional[int] = None,
+        modulus_bits: int = 256,
+        reseed_interval: int = 65536,
+        initial_state: Optional[int] = None,
+        entropy_fn: Optional[Callable[[int], bytes]] = None,
+    ) -> None:
+        _require_int(reseed_interval, "reseed_interval")
+        if reseed_interval < 1:
+            raise ValueError("reseed_interval must be at least 1")
+
+        if entropy_fn is not None and not callable(entropy_fn):
+            raise TypeError("entropy_fn must be callable")
+        self._entropy_fn: Callable[[int], bytes] = entropy_fn or os.urandom
+
+        # Resolve and validate Blum modulus (p, q, n)
+        if p is not None or q is not None:
+            if p is None or q is None:
+                raise ValueError("Both p and q must be provided together")
+            _require_int(p, "p")
+            _require_int(q, "q")
+            if p == q:
+                raise ValueError("p and q must be distinct")
+            if p <= 3 or q <= 3 or p % 4 != 3 or q % 4 != 3:
+                raise ValueError("p and q must be Blum primes (> 3 and == 3 mod 4)")
+            if not miller_rabin(p) or not miller_rabin(q):
+                raise ValueError("p and q must both be prime")
+            computed_n = p * q
+            if n is not None:
+                _require_int(n, "n")
+                if n != computed_n:
+                    raise ValueError("Provided n does not equal p * q")
+            n = computed_n
+        elif n is not None:
+            _require_int(n, "n")
+            if n <= 4:
+                raise ValueError("n must be greater than 4")
+        else:
+            p, q, n = generate_blum_modulus(modulus_bits)
+
+        self.n: int = n
+        self.p: Optional[int] = p
+        self.q: Optional[int] = q
+
+        # Initialize internal state while guarding against trivial BBS cycles
+        if initial_state is not None:
+            _require_int(initial_state, "initial_state")
+            if not self._is_valid_state(initial_state, n):
+                raise ValueError(
+                    "initial_state must satisfy 1 < s < n - 1, "
+                    "(s * s) % n != 1, and gcd(s, n) == 1"
+                )
+            self.state: int = initial_state
+        else:
+            raw_nonce = self._entropy_fn(32) if nonce is None else nonce
+            if not isinstance(raw_nonce, (bytes, bytearray)):
+                raise TypeError("nonce must be bytes or bytearray")
+            self.state = self._derive_valid_state(bytes(raw_nonce), n)
+
+        self.output_count: int = 0
+        self.bytes_since_reseed: int = 0
+        self.reseed_count: int = 0
+        self.reseed_interval: int = reseed_interval
+
+    @staticmethod
+    def _is_valid_state(s: int, n: int) -> bool:
+        """Check that `s` is coprime to `n` and outside trivial cycles {0, 1, n-1}."""
+        return 1 < s < n - 1 and (s * s) % n != 1 and gcd(s, n) == 1
+
+    @classmethod
+    def _derive_valid_state(cls, seed_material: bytes, n: int) -> int:
+        """Hash `seed_material` modulo `n`, iterating with a counter if needed."""
+        s = bytes_to_int(hash_gs(seed_material)) % n
+        if cls._is_valid_state(s, n):
+            return s
+        for ctr in range(1, 1001):
+            s = bytes_to_int(hash_gs(seed_material + int_to_bytes(ctr, 4))) % n
+            if cls._is_valid_state(s, n):
+                return s
+        raise ValueError("Failed to derive a valid Blum state within 1000 attempts")
+
+    def reseed(self, extra_entropy: Optional[bytes] = None) -> None:
+        """Mix current state, output count, and fresh entropy into a new valid state."""
+        if extra_entropy is not None and not isinstance(extra_entropy, (bytes, bytearray)):
+            raise TypeError("extra_entropy must be bytes or bytearray")
+        ent = bytes(extra_entropy) if extra_entropy is not None else self._entropy_fn(32)
+        if not isinstance(ent, (bytes, bytearray)):
+            raise TypeError("entropy_fn must return bytes or bytearray")
+
+        seed_mat = int_to_bytes(self.state) + int_to_bytes(self.output_count, 8) + bytes(ent)
+        self.state = self._derive_valid_state(seed_mat, self.n)
+        self.bytes_since_reseed = 0
+        self.reseed_count += 1
+
+    def next_byte(self) -> int:
+        """Advance the BBS state by one squaring and return the low 8 bits."""
+        if self.bytes_since_reseed >= self.reseed_interval:
+            self.reseed()
+        self.state = (self.state * self.state) % self.n
+        out = self.state & 0xFF
+        self.output_count += 1
+        self.bytes_since_reseed += 1
+        return out
+
+    def next_bytes(self, length: int) -> bytes:
+        """Generate `length` pseudorandom bytes."""
+        _require_int(length, "length")
+        if length < 0:
+            raise ValueError("length must be non-negative")
+        return bytes(self.next_byte() for _ in range(length))
+
+    def random_below(self, upper: int) -> int:
+        """Sample a uniform integer in [0, upper - 1] using rejection sampling."""
+        _require_int(upper, "upper")
+        if upper < 1:
+            raise ValueError("upper must be at least 1")
+        if upper == 1:
+            return 0
+
+        bit_len = (upper - 1).bit_length()
+        byte_len = (bit_len + 7) // 8
+        mask = (1 << bit_len) - 1
+
+        while True:
+            val = bytes_to_int(self.next_bytes(byte_len)) & mask
+            if val < upper:
+                return val
+
+    def random_range(self, low: int, high: int) -> int:
+        """Sample a uniform integer in [low, high] inclusive."""
+        _require_int(low, "low")
+        _require_int(high, "high")
+        if low > high:
+            raise ValueError("low must be <= high")
+        return low + self.random_below(high - low + 1)
