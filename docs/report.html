@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VeriVote-GS15 Project Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 11mm 13mm 12mm 13mm;
+    @bottom-right {
+      content: "Page " counter(page) " / " counter(pages);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 8pt;
+      color: #64748b;
+    }
+    @bottom-left {
+      content: "GS15 Cryptography — VeriVote-GS15 Project Report";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 8pt;
+      color: #64748b;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.36;
+    color: #1e293b;
+    margin: 0;
+    padding: 0;
+  }
+
+  .header {
+    border-bottom: 2.2px solid #0f172a;
+    padding-bottom: 6px;
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .header h1 {
+    font-size: 16.5pt;
+    margin: 0 0 2px 0;
+    color: #0f172a;
+    letter-spacing: -0.3px;
+  }
+  .header .subtitle {
+    font-size: 9pt;
+    color: #475569;
+    margin: 0;
+  }
+  .meta {
+    text-align: right;
+    font-size: 7.9pt;
+    color: #334155;
+    line-height: 1.38;
+  }
+  .meta strong { color: #0f172a; }
+
+  h2 {
+    font-size: 10.6pt;
+    color: #0f172a;
+    border-left: 3.5px solid #2563eb;
+    padding-left: 7px;
+    margin: 9px 0 4.5px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9pt;
+    color: #1e40af;
+    margin: 6px 0 2.5px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 4.5px 0; }
+  ul, ol { margin: 2px 0 5px 0; padding-left: 15px; }
+  li { margin-bottom: 2px; }
+
+  code {
+    font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    font-size: 7.6pt;
+    background: #f1f5f9;
+    padding: 0.5px 3px;
+    border-radius: 3px;
+    color: #0f172a;
+  }
+  pre {
+    font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    font-size: 7.2pt;
+    line-height: 1.3;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 6px 8px;
+    margin: 4px 0 6px 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 7px 0;
+    font-size: 7.8pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 3.5px 5.5px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 600;
+  }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .callout {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 4px;
+    padding: 5px 8px;
+    margin: 4px 0 7px 0;
+    font-size: 8.1pt;
+    page-break-inside: avoid;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    page-break-inside: avoid;
+  }
+  .card {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 5.5px 8px;
+    background: #ffffff;
+  }
+  .card h3 { margin-top: 0; }
+
+  .diagram-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    background: #f8fafc;
+    padding: 5px;
+    margin: 5px 0 7px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 7.2pt;
+    font-weight: 600;
+    padding: 1px 4.5px;
+    border-radius: 3px;
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1 ==================== -->
+<div class="header">
+  <div>
+    <h1>VeriVote-GS15 — Project Report</h1>
+    <p class="subtitle">A Verifiable Homomorphic Electronic Voting Platform Built from Scratch in Python</p>
+  </div>
+  <div class="meta">
+    <strong>Course:</strong> GS15 Cryptography (R. Cogranne, Autumn 2026–2027)<br>
+    <strong>Author:</strong> Krasimirov4040 (Solo Project)<br>
+    <strong>Repository:</strong> github.com/Krasimirov4040/Verivote-GS15<br>
+    <strong>Stack:</strong> Python 3.15 (Zero external/crypto libraries)
+  </div>
+</div>
+
+<div class="callout">
+  <strong>Executive Summary:</strong> VeriVote-GS15 implements all 7 normative cryptographic blocks from scratch in <code>libgs15.py</code>, integrated into a 6-phase election protocol (<code>verivote/</code>), a full CLI, 4 security lab attacks (<code>attacks/</code>), <strong>60/60 passing unit tests</strong> (including all Section 8 control vectors), plus two extras: the <strong>Chaum–Pedersen Zero-Knowledge Decryption Proof (bonus)</strong> and an offline <strong>Local Web Dashboard</strong> (<code>python3 -m verivote webui</code>) for live demonstration.
+</div>
+
+<h2>1. System Architecture &amp; Protocol Flow</h2>
+<p>
+  VeriVote-GS15 reconciles <strong>ballot secrecy</strong> with <strong>end-to-end public verifiability</strong>. Voters encrypt choices <code>v &isin; {0, 1}</code> under an exponential ElGamal public key and sign them with deterministic DSA. No individual ballot is ever decrypted: scrutineers multiply valid ciphertexts homomorphically into one aggregate ciphertext <code>(A, B)</code>, decrypt only <code>g<sup>T</sup></code>, recover the sum <code>T</code> via Baby-Step/Giant-Step (BSGS), and attach a Chaum–Pedersen ZKP proving decryption honesty.
+</p>
+
+<div class="diagram-box">
+  <svg viewBox="0 0 740 128" width="100%" height="118" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Arial,sans-serif">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+      </marker>
+    </defs>
+    <!-- Boxes -->
+    <rect x="6" y="14" width="106" height="58" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+    <text x="59" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e3a8a">1. Setup</text>
+    <text x="59" y="47" text-anchor="middle" font-size="7.8" fill="#334155">Authority signs</text>
+    <text x="59" y="59" text-anchor="middle" font-size="7.8" fill="#334155">election &amp; voters</text>
+
+    <line x1="112" y1="43" x2="128" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+    <rect x="130" y="14" width="110" height="58" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+    <text x="185" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e3a8a">2. Vote</text>
+    <text x="185" y="47" text-anchor="middle" font-size="7.8" fill="#334155">ElGamal-GS(v)</text>
+    <text x="185" y="59" text-anchor="middle" font-size="7.8" fill="#334155">+ Det. DSA-GS sig</text>
+
+    <line x1="240" y1="43" x2="256" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+    <rect x="258" y="14" width="112" height="58" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.4"/>
+    <text x="314" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#14532d">3. Public Board</text>
+    <text x="314" y="47" text-anchor="middle" font-size="7.8" fill="#334155">board.jsonl</text>
+    <text x="314" y="59" text-anchor="middle" font-size="7.8" fill="#334155">HASH-GS-128 chain</text>
+
+    <line x1="370" y1="43" x2="386" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+    <rect x="388" y="14" width="118" height="58" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="1.4"/>
+    <text x="447" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#713f12">4. Tally + ZKP</text>
+    <text x="447" y="47" text-anchor="middle" font-size="7.8" fill="#334155">Product + BSGS</text>
+    <text x="447" y="59" text-anchor="middle" font-size="7.8" fill="#334155">+ Chaum-Pedersen</text>
+
+    <line x1="506" y1="43" x2="522" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+    <rect x="524" y="14" width="104" height="58" rx="6" fill="#faf5ff" stroke="#9333ea" stroke-width="1.4"/>
+    <text x="576" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#581c87">5. Archive</text>
+    <text x="576" y="47" text-anchor="middle" font-size="7.8" fill="#334155">AES-GS-CTR +</text>
+    <text x="576" y="59" text-anchor="middle" font-size="7.8" fill="#334155">Rabin-GS key wrap</text>
+
+    <line x1="628" y1="43" x2="644" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+    <rect x="646" y="14" width="88" height="58" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.4"/>
+    <text x="690" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0c4a6e">6. Audit</text>
+    <text x="690" y="47" text-anchor="middle" font-size="7.8" fill="#334155">Replays all</text>
+    <text x="690" y="59" text-anchor="middle" font-size="7.8" fill="#334155">8 checks (OK/FAIL)</text>
+
+    <!-- Separated keys bar -->
+    <rect x="6" y="86" width="728" height="34" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="4,3"/>
+    <text x="370" y="101" text-anchor="middle" font-size="8.4" font-weight="600" fill="#0f172a">Strict Key Separation Across Roles</text>
+    <text x="370" y="114" text-anchor="middle" font-size="7.8" fill="#475569">Authority (authority_key.json)  |  Voters (voter_Vi.json)  |  Scrutineers (tally_key.json)  |  Archive Custodian (archive_key.json)</text>
+  </svg>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:20%">Module / Folder</th>
+      <th style="width:26%">Implemented Components</th>
+      <th>Role in VeriVote-GS15</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>libgs15.py</code></td>
+      <td>Blocks 1–7 + Chaum–Pedersen ZKP</td>
+      <td>Pure-Python crypto core: Base arithmetic, <code>AES-GS-128</code> (<code>0x11D</code>, custom S-box, CTR), <code>HASH-GS-128</code> (MMO), <code>KDF-GS</code> &amp; <code>DrbgGS</code> (BBS), homomorphic <code>ElGamal-GS</code> + <code>bsgs</code> + ZKP, <code>Rabin-GS</code> (CRT), deterministic <code>DSA-GS</code>.</td>
+    </tr>
+    <tr>
+      <td><code>verivote/protocol.py</code><br><code>verivote/cli.py</code></td>
+      <td>6-phase protocol, canonical JSON, 8-check <code>audit</code>, CLI</td>
+      <td>Generates separated keys, writes canonical artifacts (<code>election.json</code>, <code>voters.json</code>, <code>board.jsonl</code>, <code>result.json</code>, <code>archive.bin</code>, <code>archive.json</code>, <code>gsaudit</code>), enforces last-valid-ballot policy, runs <code>--demo</code> &amp; <code>--production</code>.</td>
+    </tr>
+    <tr>
+      <td><code>verivote/webui.py</code><br><code>verivote/static/index.html</code></td>
+      <td>Local HTTP server + 4-view web UI (stdlib only)</td>
+      <td>Interactive demonstration dashboard: <em>Election Studio</em>, <em>Hash-Chain Inspector</em> (1-click tamper + live audit), <em>Attack Playground</em>, and <em>Crypto/Code Peek</em>.</td>
+    </tr>
+    <tr>
+      <td><code>attacks/</code></td>
+      <td><code>attack1</code> .. <code>attack4</code></td>
+      <td>Runnable security labs: DSA nonce reuse, 32-bit truncated birthday collision, 20-bit DRBG seed brute-force + forgery, and 3 board tampering scenarios.</td>
+    </tr>
+    <tr>
+      <td><code>tests/</code> &amp; <code>docs/</code></td>
+      <td>10 test modules (60 tests), <code>README</code>, guides</td>
+      <td>One <code>unittest</code> module per primitive + protocol, attacks, and Web UI; plus technical reference (<code>docs/TECHNICAL_DEEP_DIVE.md</code>) and live demo script (<code>docs/DEFENSE_GUIDE_SIMPLE.md</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<h2>2. Key Implementation Choices &amp; Bonus Features</h2>
+<div class="grid-2">
+  <div class="card">
+    <h3>Zero-Crypto-Library Compliance</h3>
+    <ul>
+      <li>Static AST audit across all 22 <code>.py</code> files confirms <strong>zero imports</strong> of <code>hashlib</code>, <code>hmac</code>, <code>secrets</code>, <code>ssl</code>, <code>Crypto</code>, or any third-party package.</li>
+      <li>Binary square-and-multiply <code>mod_pow</code> is implemented from scratch and verified against Python's built-in <code>pow</code> before using <code>pow</code> inside 1024-bit Miller–Rabin loops (as allowed by Section 3).</li>
+      <li>Clean, consistent English identifiers and JSON artifact names throughout for code clarity and maintainability.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Protocol Integrity &amp; Bonus Features</h3>
+    <ul>
+      <li><strong>Canonical JSON</strong> (<code>sort_keys=True</code>, <code>separators=(",",":")</code>) ensures deterministic hashing and signing across files.</li>
+      <li><strong>Anti-duplication</strong>: all ballots stay on the append-only <code>board.jsonl</code>; <code>evaluate_board</code> counts only each certified voter's <em>last valid</em> ballot and logs earlier/invalid ones in <code>exclusions</code>.</li>
+      <li><strong>Bonus — Chaum–Pedersen ZKP</strong>: proves <code>log<sub>g</sub>(h) = log<sub>A</sub>(B&middot;g<sup>-T</sup>)</code> via Fiat–Shamir (tag <code>b"GS15-CP-ZKP-v1"</code>), verified by <code>audit</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>3. Difficulties Encountered &amp; Solutions</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:24%">Difficulty / Risk</th>
+      <th style="width:36%">Root Cause</th>
+      <th>Implemented Solution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1024-bit safe prime latency</strong></td>
+      <td>Searching for pairs <code>(p, q)</code> with <code>p = 2q + 1</code> both prime requires testing thousands of 1024-bit candidates in pure Python.</td>
+      <td>Constrained candidates to <code>q &equiv; 5 (mod 6)</code> (eliminating multiples of 2 and 3 for both <code>q</code> and <code>p</code>), pre-filtered both numbers against odd primes &lt; 1000, and added a fast base-2 Miller–Rabin screen before the 25-base check (~4.5–12 s per 1024-bit safe prime).</td>
+    </tr>
+    <tr>
+      <td><strong>Subgroup confinement &amp; Python <code>bool</code> edge cases</strong></td>
+      <td>In <code>Z<sub>p</sub>*</code> of order <code>2q</code>, injecting <code>p - 1</code> (order 2) poisons homomorphic products or leaks <code>x mod 2</code>. Also, in Python <code>isinstance(True, int)</code> is <code>True</code>.</td>
+      <td>Enforced <code>is_in_subgroup(val, p, q)</code> (<code>val<sup>q</sup> &equiv; 1 mod p</code>) on generators, public keys, ciphertexts, and ZKP commitments, plus explicit <code>not isinstance(v, bool)</code> checks on all integer inputs.</td>
+    </tr>
+    <tr>
+      <td><strong>DRBG cycle traps &amp; simulation speed</strong></td>
+      <td>In modified BBS, seeds hitting <code>{0, 1, n-1}</code> or sharing a factor with <code>n</code> collapse output; creating a new Blum modulus per ballot made 100-voter runs slow.</td>
+      <td>Added a strict valid-state guard (<code>1 &lt; s &lt; n-1</code>, <code>s<sup>2</sup> &ne; 1 mod n</code>, <code>gcd(s, n) = 1</code>), automatic re-seeding every <code>2<sup>16</sup> = 65,536</code> bytes, and reused a single <code>DrbgGS</code> instance per workflow (~200 ballots/s in demo).</td>
+    </tr>
+    <tr>
+      <td><strong>Spec typo in Attack 2</strong></td>
+      <td>PDF Section 7 mentions truncating <code>HASH-GS</code> to "320 bits", but <code>HASH-GS-128</code> outputs 128 bits and the same sentence cites <code>&radic;(2<sup>32</sup>)</code>.</td>
+      <td>Implemented <strong>32-bit (4-byte) truncation</strong> matching the theoretical <code>&radic;(2<sup>32</sup>) = 65,536</code> birthday bound and documented the typo transparently.</td>
+    </tr>
+    <tr>
+      <td><strong>Malformed-input crash prevention</strong></td>
+      <td>Truncated files, invalid JSON, bad hex, or wrong archive keys can raise uncaught exceptions during auditing.</td>
+      <td>Isolated every one of the 8 checks in <code>audit_election</code> with explicit schema/type validation and exception handling so <code>gsaudit</code> always writes a clean diagnostic <code>FAIL</code> verdict without crashing.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4. Unit Tests &amp; Section 8 Control Vectors</h2>
+<p>
+  Running <code>python3 -m unittest discover -s tests -v</code> executes <strong>60 tests across 10 modules</strong> (all passing <span class="badge">60 / 60 OK</span>), verifying every hand-calculable control vector from Section 8 of the specification:
+</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width:14%">Section 8 Test</th>
+      <th style="width:26%">Primitive &amp; Test Module</th>
+      <th>Verified Control Values</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Tests 1 &amp; 2</strong></td>
+      <td><code>AES-GS-128</code> (<code>test_block2_aes.py</code>)</td>
+      <td><code>GF(2<sup>8</sup>)/0x11D</code>: <code>2&middot;0x80=0x1D</code>, <code>3&middot;0x80=0x9D</code>, <code>2&middot;0x53=0xA6</code>, <code>inv(2)=0x8E</code>; <code>S(0)=0x5A</code>, <code>S(1)=0x58</code>, <code>S(2)=0x47</code> (bijection on 0..255); all 10 <code>Rcon</code> ending in <code>0x1D, 0x3A</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Tests 3</strong></td>
+      <td><code>miller_rabin</code> (<code>test_block1_arithmetic.py</code>)</td>
+      <td><code>2<sup>55</sup> mod 221 = 128</code> (composite in base 2); <code>2047 = 23&times;89</code> passes base 2 (strong pseudoprime) and fails base 3.</td>
+    </tr>
+    <tr>
+      <td><strong>Tests 4 &amp; 5</strong></td>
+      <td><code>ElGamal-GS</code> &amp; <code>bsgs</code> (<code>test_block5_elgamal.py</code>)</td>
+      <td><code>p=23, q=11, g=2, x=3, h=8</code>: product of two <code>v=1</code> ballots (<code>r=4, r=5</code>) decrypts to <code>T=2</code>; <code>bsgs(2, 9, 23, 10) = 5</code> with table size <code>m = 4</code>; Chaum–Pedersen ZKP accepts honest <code>T</code> and rejects forged <code>T</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Tests 6 &amp; 7</strong></td>
+      <td><code>DSA-GS</code> &amp; <code>Rabin-GS</code> (<code>test_block6/7</code>)</td>
+      <td>DSA: <code>e=7, k=5 &rarr; (9,9)</code>, <code>e'=8, k=5 &rarr; (9,7)</code>, Attack 1 recovers <code>k=5, x=3</code>; Rabin: <code>p=7, q=11, m=20</code> recovers all 4 CRT roots via <code>7(-3)+11(2)=1</code>; <code>0xB7&times;8</code> prefix selects unique key.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== PAGE 3 ==================== -->
+<div class="page-break"></div>
+
+<h2>5. CLI Usage &amp; Measured Performance</h2>
+<p>
+  Every protocol step runs cleanly from the command line via <code>python3 -m verivote &lt;command&gt;</code> (exit code <code>0</code> on success, non-zero on failure or audit error).
+</p>
+<pre>usage: python3 -m verivote {keygen,setup,vote,tally,archive,audit,simulate,webui} ...
+
+# 6-phase election (replace --demo with --production for 1024-bit parameters):
+python3 -m verivote keygen   --voters 4 --out data/run --demo
+python3 -m verivote setup    --question "Approve VeriVote-GS15?" --keys-dir data/run --out data/run --demo
+python3 -m verivote vote     --election data/run/election.json --voter-key data/run/voter_V1.json --choice YES --board data/run/board.jsonl
+python3 -m verivote tally    --election data/run/election.json --voters data/run/voters.json --board data/run/board.jsonl --tally-key data/run/tally_key.json --authority-key data/run/authority_key.json --out data/run/result.json
+python3 -m verivote archive  --election data/run/election.json --voters data/run/voters.json --board data/run/board.jsonl --result data/run/result.json --authority-key data/run/authority_key.json --out-dir data/run
+python3 -m verivote audit    --election data/run/election.json --voters data/run/voters.json --board data/run/board.jsonl --result data/run/result.json --archive data/run/archive.json --archive-bin data/run/archive.bin --archive-key data/run/archive_key.json --out data/run/gsaudit
+python3 -m verivote simulate --voters 20 --error-rate 0.1 --out-dir data/sim --demo
+python3 -m verivote webui    --host 127.0.0.1 --port 8000</pre>
+
+<h3>End-to-End Timings: <code>--demo</code> vs <code>--production</code> (Python 3.15.3, macOS)</h3>
+<p>
+  Timings below were measured directly with <code>verivote.protocol.run_simulation</code> (10% error injection on 20-voter runs; 5% on 100-voter run, all passing 8/8 audit checks). Notice that <code>--production</code> (1024-bit safe prime &amp; 1024-bit Rabin modulus) is dominated by safe-prime search during <code>keygen</code>, while per-ballot voting still runs at ~18 ballots/s in pure Python.
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>Pipeline Stage</th>
+      <th class="num">--demo (20 voters, 128-bit)</th>
+      <th class="num">--demo (100 voters, 128-bit)</th>
+      <th class="num">--production (20 voters, 1024-bit)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>keygen</code> (safe prime + Rabin + voter keys)</td>
+      <td class="num">0.009 s</td>
+      <td class="num">0.019 s</td>
+      <td class="num">4.529 s*</td>
+    </tr>
+    <tr>
+      <td><code>setup</code> (sign election + certify voters)</td>
+      <td class="num">0.078 s</td>
+      <td class="num">0.365 s</td>
+      <td class="num">1.041 s</td>
+    </tr>
+    <tr>
+      <td><code>vote</code> (ElGamal encrypt + det. DSA sign)</td>
+      <td class="num">0.113 s (203.3 /s)</td>
+      <td class="num">0.527 s (199.3 /s)</td>
+      <td class="num">1.269 s (18.1 /s)</td>
+    </tr>
+    <tr>
+      <td><code>tally</code> (homomorphic product + BSGS + ZKP)</td>
+      <td class="num">0.171 s</td>
+      <td class="num">0.762 s</td>
+      <td class="num">1.730 s</td>
+    </tr>
+    <tr>
+      <td><code>archive</code> (AES-GS-CTR + Rabin-GS wrap)</td>
+      <td class="num">0.298 s</td>
+      <td class="num">1.283 s</td>
+      <td class="num">2.077 s</td>
+    </tr>
+    <tr>
+      <td><code>audit</code> (replay all 8 checks + unwrap archive)</td>
+      <td class="num">0.408 s</td>
+      <td class="num">1.761 s</td>
+      <td class="num">2.990 s</td>
+    </tr>
+    <tr>
+      <td><strong>Audit Verdict</strong></td>
+      <td class="num"><span class="badge">OK (8/8)</span></td>
+      <td class="num"><span class="badge">OK (8/8)</span></td>
+      <td class="num"><span class="badge">OK (8/8)</span></td>
+    </tr>
+  </tbody>
+</table>
+<p style="font-size:8pt; color:#475569; margin-top:-4px;">
+  *1024-bit safe prime generation time varies with random prime density (typically 4–14 s on this machine).
+</p>
+
+<h2>6. Security Lab Attacks (Attacks 1–4)</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:20%">Attack Module</th>
+      <th style="width:42%">Experimental Setup &amp; Result</th>
+      <th>Security Lesson</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Attack 1</strong><br><code>attack1_dsa_nonce</code></td>
+      <td>Signs <code>e<sub>1</sub>=7</code> and <code>e<sub>2</sub>=8</code> with the same <code>k=5</code> on <code>p=23, q=11, g=2, x=3</code> &rarr; <code>(9,9)</code> and <code>(9,7)</code>. Algebraically recovers <strong><code>k=5</code></strong> and <strong><code>x=3</code></strong> (<code>g<sup>x</sup> &equiv; y mod p</code> verified).</td>
+      <td>Deterministic nonce derivation via <code>kdf_gs(x || H(m) || ctr)</code> makes accidental <code>k</code> reuse structurally impossible.</td>
+    </tr>
+    <tr>
+      <td><strong>Attack 2</strong><br><code>attack2_birthday</code></td>
+      <td>Truncates <code>HASH-GS-128</code> to <strong>32 bits</strong> and searches for a collision. Finds two distinct messages with the same 4-byte prefix in ~65k–82k hashes (~20–30 s), closely matching <code>&radic;(2<sup>32</sup>) = 65,536</code>.</td>
+      <td>Birthday attacks halve security bits: 128-bit hashes give only <code>2<sup>64</sup></code> work, so real systems require &ge; 256-bit hashes (e.g., SHA-256).</td>
+    </tr>
+    <tr>
+      <td><strong>Attack 3</strong><br><code>attack3_weak_drbg</code></td>
+      <td>Initializes victim <code>DrbgGS</code> from a 20-bit seed space (<code>2<sup>20</sup></code>) and leaks 8 public bytes (nonce). Brute-force recovers the exact seed in <strong>&lt; 0.1 s</strong> (~196k attempts), predicts victim's DSA key, and <strong>forges a valid signed ballot</strong>.</td>
+      <td>Low-entropy seeding completely breaks downstream keys and signatures; production seeding uses 32 bytes from <code>os.urandom</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Attack 4</strong><br><code>attack4_board_tamper</code></td>
+      <td>Runs 3 isolated mutations on a valid 5-voter board: (1) <code>modify</code> ballot <code>a+1</code>, (2) <code>delete</code> line 1, (3) <code>reorder</code> lines 1 &amp; 2. All 3 trigger <code>overall: FAIL</code> with exact failing checks.</td>
+      <td>Hash chaining + signatures + homomorphic product + archive hash catch any modification, deletion, or reordering immediately.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== PAGE 4 ==================== -->
+<div class="page-break"></div>
+
+<h2>7. Core Theoretical Takeaways (Section 8 — Tests 8a–8e)</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:24%">Topic</th>
+      <th>Concise Analysis</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>(a) Safe prime <code>p = 2q + 1</code></strong></td>
+      <td><code>Z<sub>p</sub>*</code> has order <code>2q</code> with a single large prime-order subgroup <code>G<sub>q</sub></code>. This defeats <strong>Pohlig–Hellman</strong> (which exploits small prime factors of <code>p - 1</code>). Enforcing <code>val<sup>q</sup> &equiv; 1 mod p</code> also blocks small-subgroup attacks (order-2 element <code>p - 1</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>(b) 8-bit vs 1-bit BBS output</strong></td>
+      <td>Standard Blum–Blum–Shub reduces next-bit unpredictability to Quadratic Residuosity only for <strong>1 bit</strong> (up to <code>O(log log n)</code> bits) per squaring. Emitting 8 bits leaks 8&times; more algebraic constraints per step and speeds up seed filtering (Attack 3 checks 64 bits in just 8 squarings).</td>
+    </tr>
+    <tr>
+      <td><strong>(c) Why DSA <code>k</code> is critical</strong></td>
+      <td><code>s = k<sup>-1</sup>(e + xr) mod q</code> is linear in <code>x</code> and <code>k</code>: knowing <code>k</code> exposes <code>x = (sk - e)r<sup>-1</sup> mod q</code>, and reusing <code>k</code> on <code>e<sub>1</sub> &ne; e<sub>2</sub></code> yields <code>k = (e<sub>1</sub> - e<sub>2</sub>)(s<sub>1</sub> - s<sub>2</sub>)<sup>-1</sup> mod q</code> immediately. Deterministic KDF derivation eliminates RNG nonce failure.</td>
+    </tr>
+    <tr>
+      <td><strong>(d) BSGS complexity &amp; table for <code>N = 10<sup>6</sup></code></strong></td>
+      <td>Splitting <code>T = i&middot;m + j</code> with <code>m = &lceil;&radic;(N + 1)&rceil;</code> achieves <strong><code>O(&radic;N)</code> time and memory</strong> instead of <code>O(N)</code>. For <code>N = 10<sup>6</sup></code> ballots, <code>m = 1,001</code> table entries and &le; 1,000 giant steps (~2,000 modular multiplications total — sub-millisecond).</td>
+    </tr>
+    <tr>
+      <td><strong>(e) Expected digests before <code>b</code>-bit collision</strong></td>
+      <td>By the birthday paradox, the 50% threshold is <code>&approx; 1.1774 &middot; 2<sup>b/2</sup></code> and expected digests to first collision is <code>E[K] &approx; &radic;(&pi;/2 &middot; 2<sup>b</sup>) &approx; 1.2533 &middot; 2<sup>b/2</sup></code>. For <code>b = 32</code>: ~82,117 digests; for <code>b = 128</code>: ~<code>2<sup>64</sup></code> (too small today); for <code>b = 256</code>: ~<code>2<sup>128</sup></code> (secure).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8. Local Web Dashboard (Visual Demonstration Extra)</h2>
+<p>
+  In addition to the mandatory CLI, <code>python3 -m verivote webui</code> launches a zero-dependency local HTTP server (<code>http.server.ThreadingHTTPServer</code>) serving a 4-view interface backed directly by the real <code>libgs15.py</code>, <code>verivote/protocol.py</code>, and <code>attacks/</code> modules:
+</p>
+<ul>
+  <li><strong>1. Election Studio:</strong> Step-by-step Setup, valid/duplicate/corrupted ballot casting, Homomorphic Tally with Chaum–Pedersen ZKP status, Archive encryption, and Full 8-check Audit.</li>
+  <li><strong>2. Hash-Chain Inspector:</strong> Visualizes every block in <code>board.jsonl</code> with <code>prev_hash</code> links, provides 1-click <em>Modify</em>, <em>Delete</em>, <em>Reorder</em>, and <em>Restore</em> buttons, and runs live <code>gsaudit</code> diagnostics.</li>
+  <li><strong>3. Attack Playground:</strong> Runs Attacks 1–4 interactively and displays recovered secrets, attempts, and timings.</li>
+  <li><strong>4. Crypto / Code Peek:</strong> Displays canonical JSON artifacts and runs a live <code>--demo</code> vs <code>--production</code> benchmark.</li>
+</ul>
+
+<h2>9. Resources &amp; Generative AI Disclosure</h2>
+<div class="grid-2">
+  <div class="card">
+    <h3>References &amp; Resources Used</h3>
+    <ul>
+      <li>Course specification: <em>GS15 – Cryptographie, Projet VeriVote</em> (R. Cogranne, 2026–2027).</li>
+      <li>NIST FIPS 197 (AES-128 structure) &amp; FIPS 186-4 / RFC 6979 (Deterministic DSA nonce design).</li>
+      <li>D. Chaum &amp; T. P. Pedersen (1992), <em>Wallet Databases with Observers</em> (Equality of discrete logarithms ZKP).</li>
+      <li>A. Menezes et al., <em>Handbook of Applied Cryptography</em> (Miller–Rabin, CRT Rabin roots, BSGS, MMO hashing).</li>
+      <li>Python 3.15 Standard Library documentation (<code>json</code>, <code>argparse</code>, <code>unittest</code>, <code>http.server</code>).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Generative AI Disclosure (Section 3)</h3>
+    <p>
+      In accordance with Section 3 of the project specification, <strong>generative AI (Google Antigravity / Gemini)</strong> was used as an interactive engineering assistant for structuring the codebase, drafting unit tests, building the local HTML/JS demonstration dashboard, and organizing documentation.
+    </p>
+    <p style="margin-bottom:0;">
+      Development proceeded step-by-step under the author's review and direction, with every cryptographic primitive, Section 8 control vector, attack script, and end-to-end protocol run independently executed and verified via <code>unittest</code> and live CLI/Web UI runs.
+    </p>
+  </div>
+</div>
+
+</body>
+</html>
