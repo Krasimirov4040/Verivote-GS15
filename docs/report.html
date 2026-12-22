@@ -1,565 +1,1400 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>VeriVote-GS15 Project Report</title>
-<style>
-  @page {
-    size: A4;
-    margin: 11mm 13mm 12mm 13mm;
-    @bottom-right {
-      content: "Page " counter(page) " / " counter(pages);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 8pt;
-      color: #64748b;
+  <meta charset="UTF-8" />
+  <title>VeriVote-GS15 — Project Report</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
     }
-    @bottom-left {
-      content: "GS15 Cryptography — VeriVote-GS15 Project Report";
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 8pt;
-      color: #64748b;
+
+    :root {
+      --ink: #0f172a;
+      --body: #334155;
+      --muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --emerald: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #b45309;
+      --rose: #be123c;
+      --surface: #f8fafc;
+      --hairline: #e2e8f0;
     }
-  }
 
-  * { box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 8.5pt;
-    line-height: 1.36;
-    color: #1e293b;
-    margin: 0;
-    padding: 0;
-  }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
 
-  .header {
-    border-bottom: 2.2px solid #0f172a;
-    padding-bottom: 6px;
-    margin-bottom: 9px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-  }
-  .header h1 {
-    font-size: 16.5pt;
-    margin: 0 0 2px 0;
-    color: #0f172a;
-    letter-spacing: -0.3px;
-  }
-  .header .subtitle {
-    font-size: 9pt;
-    color: #475569;
-    margin: 0;
-  }
-  .meta {
-    text-align: right;
-    font-size: 7.9pt;
-    color: #334155;
-    line-height: 1.38;
-  }
-  .meta strong { color: #0f172a; }
+    html, body {
+      background: #ffffff;
+      color: var(--body);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+      font-size: 9.8pt;
+      line-height: 1.5;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
 
-  h2 {
-    font-size: 10.6pt;
-    color: #0f172a;
-    border-left: 3.5px solid #2563eb;
-    padding-left: 7px;
-    margin: 9px 0 4.5px 0;
-    page-break-after: avoid;
-  }
-  h3 {
-    font-size: 9pt;
-    color: #1e40af;
-    margin: 6px 0 2.5px 0;
-    page-break-after: avoid;
-  }
-  p { margin: 0 0 4.5px 0; }
-  ul, ol { margin: 2px 0 5px 0; padding-left: 15px; }
-  li { margin-bottom: 2px; }
+    sup, sub {
+      line-height: 0;
+      font-size: 72%;
+      vertical-align: baseline;
+      position: relative;
+    }
+    sup { top: -0.4em; }
+    sub { bottom: -0.22em; }
 
-  code {
-    font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
-    font-size: 7.6pt;
-    background: #f1f5f9;
-    padding: 0.5px 3px;
-    border-radius: 3px;
-    color: #0f172a;
-  }
-  pre {
-    font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
-    font-size: 7.2pt;
-    line-height: 1.3;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: 6px 8px;
-    margin: 4px 0 6px 0;
-    white-space: pre-wrap;
-    page-break-inside: avoid;
-  }
+    .page {
+      width: 210mm;
+      height: 296.5mm;
+      padding: 15.5mm 17.5mm 13.5mm 17.5mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      break-after: page;
+      overflow: hidden;
+      background: #ffffff;
+    }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 4px 0 7px 0;
-    font-size: 7.8pt;
-    page-break-inside: avoid;
-  }
-  th, td {
-    border: 1px solid #cbd5e1;
-    padding: 3.5px 5.5px;
-    text-align: left;
-    vertical-align: top;
-  }
-  th {
-    background: #f1f5f9;
-    color: #0f172a;
-    font-weight: 600;
-  }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
 
-  .callout {
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-left: 3.5px solid #2563eb;
-    border-radius: 4px;
-    padding: 5px 8px;
-    margin: 4px 0 7px 0;
-    font-size: 8.1pt;
-    page-break-inside: avoid;
-  }
+    @media screen {
+      html, body {
+        background: #e2e8f0;
+      }
+      body {
+        padding: 28px 16px 48px;
+      }
+      .page {
+        margin: 0 auto 28px auto;
+        border-radius: 6px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 1px 4px rgba(15, 23, 42, 0.08);
+      }
+      .page:last-child {
+        margin-bottom: 0;
+      }
+    }
 
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    page-break-inside: avoid;
-  }
-  .card {
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    padding: 5.5px 8px;
-    background: #ffffff;
-  }
-  .card h3 { margin-top: 0; }
+    .page-body {
+      display: flex;
+      flex-direction: column;
+      gap: 11.5pt;
+    }
 
-  .diagram-box {
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    background: #f8fafc;
-    padding: 5px;
-    margin: 5px 0 7px 0;
-    text-align: center;
-    page-break-inside: avoid;
-  }
+    /* Typography */
+    h1 {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      color: var(--ink);
+      line-height: 1.12;
+    }
 
-  .badge {
-    display: inline-block;
-    font-size: 7.2pt;
-    font-weight: 600;
-    padding: 1px 4.5px;
-    border-radius: 3px;
-    background: #dcfce7;
-    color: #166534;
-  }
+    h2 {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+      font-size: 11.8pt;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 7pt;
+      margin-bottom: 5.5pt;
+    }
 
-  .page-break { page-break-before: always; }
-</style>
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7.8pt;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 4pt;
+      padding: 1.5pt 5.5pt;
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    p {
+      font-size: 9.7pt;
+      line-height: 1.48;
+      color: var(--body);
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      font-size: 8.3pt;
+      background: rgba(15, 23, 42, 0.065);
+      color: #0f172a;
+      padding: 0.5pt 3.2pt;
+      border-radius: 3pt;
+      white-space: nowrap;
+    }
+
+    /* Masthead (Page 1) */
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 10pt;
+      border-bottom: 1.5px solid var(--ink);
+      gap: 14pt;
+    }
+
+    .kicker {
+      font-size: 7.7pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 3.5pt;
+    }
+
+    .subtitle {
+      font-size: 10pt;
+      color: var(--muted);
+      margin-top: 3.5pt;
+      line-height: 1.35;
+      max-width: 104mm;
+    }
+
+    .meta-col {
+      text-align: right;
+      font-size: 8.5pt;
+      line-height: 1.52;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .meta-col strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Hero Callout */
+    .hero-box {
+      background: var(--accent-soft);
+      border-left: 3pt solid var(--accent);
+      border-radius: 0 6pt 6pt 0;
+      padding: 9.5pt 12.5pt;
+    }
+
+    .hero-box p {
+      font-size: 9.8pt;
+      line-height: 1.5;
+      color: #1e293b;
+    }
+
+    /* Stat Strip */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8.5pt;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border-top: 2px solid var(--accent);
+      border-radius: 0 0 6pt 6pt;
+      padding: 7.5pt 9.5pt;
+    }
+
+    .stat-val {
+      font-size: 14pt;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .stat-val.emerald { color: var(--emerald); }
+
+    .stat-label {
+      font-size: 8.3pt;
+      color: var(--muted);
+      margin-top: 2pt;
+      line-height: 1.32;
+    }
+
+    /* Diagram Container */
+    .diagram-wrap {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 8pt;
+      padding: 8.5pt 9pt 7pt 9pt;
+    }
+
+    /* Role Strip (4 columns) */
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8.5pt;
+    }
+
+    .role-card {
+      background: var(--surface);
+      border-radius: 6pt;
+      padding: 8pt 9.5pt;
+      border-top: 2.5px solid var(--accent);
+    }
+
+    .role-card.teal { border-top-color: #0d9488; }
+    .role-card.indigo { border-top-color: #4f46e5; }
+    .role-card.slate { border-top-color: #475569; }
+
+    .role-title {
+      font-size: 9.3pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 1.5pt;
+    }
+
+    .role-key {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      font-size: 7.5pt;
+      color: var(--accent);
+      margin-bottom: 4pt;
+      display: block;
+    }
+
+    .role-desc {
+      font-size: 8.7pt;
+      line-height: 1.4;
+      color: var(--body);
+    }
+
+    /* Sleek 4-Item Codebase Architecture Strip (Page 1) */
+    .repo-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8.5pt;
+      padding-top: 7pt;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .repo-item {
+      font-size: 8.3pt;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+
+    .repo-path {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      font-size: 8.1pt;
+      font-weight: 700;
+      color: var(--ink);
+      display: block;
+      margin-bottom: 1.5pt;
+    }
+
+    /* Page 2: Crypto Blocks 2-Column Editorial Grid */
+    .crypto-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6.5pt 10pt;
+    }
+
+    .crypto-item {
+      padding: 6.5pt 9.5pt;
+      background: var(--surface);
+      border-radius: 6pt;
+      border-left: 2.5px solid var(--accent-border);
+    }
+
+    .crypto-item.bonus {
+      background: var(--emerald-soft);
+      border-left-color: var(--emerald);
+    }
+
+    .crypto-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6pt;
+      margin-bottom: 2pt;
+    }
+
+    .crypto-name {
+      font-size: 9.3pt;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .crypto-tag {
+      font-size: 7.2pt;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1pt 5pt;
+      border-radius: 99pt;
+      white-space: nowrap;
+    }
+
+    .crypto-item.bonus .crypto-tag {
+      color: var(--emerald);
+      background: #d1fae5;
+    }
+
+    .crypto-desc {
+      font-size: 8.8pt;
+      line-height: 1.4;
+      color: var(--body);
+    }
+
+    /* Verification Banner */
+    .verify-bar {
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: 7pt;
+      padding: 7.5pt 11pt;
+      display: flex;
+      align-items: flex-start;
+      gap: 9pt;
+    }
+
+    .verify-badge {
+      background: var(--emerald);
+      color: #ffffff;
+      font-size: 7.9pt;
+      font-weight: 700;
+      padding: 2.5pt 6.5pt;
+      border-radius: 4pt;
+      white-space: nowrap;
+      margin-top: 1pt;
+    }
+
+    .verify-text {
+      font-size: 8.7pt;
+      line-height: 1.42;
+      color: #064e3b;
+    }
+
+    .verify-text strong { color: #022c22; }
+
+    /* Engineering Challenges — Clean Borderless Editorial Rows */
+    .challenge-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .challenge-row {
+      display: grid;
+      grid-template-columns: 43mm 1fr;
+      gap: 11pt;
+      padding: 5.5pt 0;
+      border-bottom: 1px solid var(--hairline);
+      align-items: baseline;
+    }
+
+    .challenge-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .challenge-title {
+      font-size: 9.1pt;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .challenge-sub {
+      display: block;
+      font-size: 7.6pt;
+      font-weight: 500;
+      color: var(--accent);
+      margin-top: 1pt;
+    }
+
+    .challenge-body {
+      font-size: 8.9pt;
+      line-height: 1.42;
+      color: var(--body);
+    }
+
+    .page-p1 .page-body {
+      gap: 10pt;
+    }
+
+    .page-p3 .page-body {
+      gap: 9pt;
+    }
+
+    /* Page 3: Clean CLI Block + Compact All-8 Command Reference */
+    .cli-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 7pt;
+      padding: 6.5pt 11pt;
+      font-family: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      font-size: 7.8pt;
+      line-height: 1.46;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .cli-box .c-dim { color: #94a3b8; }
+    .cli-box .c-cmd { color: #93c5fd; font-weight: 600; }
+    .cli-box .c-flag { color: #a7f3d0; }
+
+    .cmd-ref {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2.5pt 10pt;
+      margin-top: 5pt;
+      padding: 5.5pt 9pt;
+      background: var(--surface);
+      border-radius: 6pt;
+      border: 1px solid var(--hairline);
+    }
+
+    .cmd-row {
+      font-size: 8pt;
+      line-height: 1.32;
+      color: var(--body);
+      display: flex;
+      gap: 5pt;
+      align-items: baseline;
+    }
+
+    .cmd-name {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      font-size: 7.8pt;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 40pt;
+      flex-shrink: 0;
+    }
+
+    /* Benchmark Layout */
+    .bench-wrap {
+      display: grid;
+      grid-template-columns: 1fr 48mm;
+      gap: 9.5pt;
+      align-items: stretch;
+    }
+
+    .bench-chart {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 8pt;
+      padding: 6.5pt 9pt 5pt 9pt;
+      display: flex;
+      align-items: center;
+    }
+
+    .bench-aside {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4.5pt;
+    }
+
+    .mini-kpi {
+      background: var(--surface);
+      border-radius: 6pt;
+      padding: 5pt 8pt;
+      border-left: 2.5px solid var(--accent);
+    }
+
+    .mini-kpi.emerald {
+      background: var(--emerald-soft);
+      border-left-color: var(--emerald);
+    }
+
+    .mini-kpi-label {
+      font-size: 7pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .mini-kpi-val {
+      font-size: 10.2pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 0.5pt;
+      line-height: 1.18;
+    }
+
+    .mini-kpi-note {
+      font-size: 7.5pt;
+      color: var(--body);
+      margin-top: 1pt;
+      line-height: 1.28;
+    }
+
+    /* Attack 2x2 Grid */
+    .attack-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7pt 9.5pt;
+    }
+
+    .attack-card {
+      background: var(--surface);
+      border-radius: 7pt;
+      padding: 7.5pt 9.5pt;
+      border-top: 2.5px solid var(--rose);
+      display: flex;
+      flex-direction: column;
+      gap: 2.8pt;
+    }
+
+    .attack-card.amber { border-top-color: var(--amber); }
+    .attack-card.indigo { border-top-color: var(--accent); }
+
+    .attack-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6pt;
+    }
+
+    .attack-kicker {
+      font-size: 7.4pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--rose);
+    }
+
+    .attack-card.amber .attack-kicker { color: var(--amber); }
+    .attack-card.indigo .attack-kicker { color: var(--accent); }
+
+    .attack-file {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      font-size: 7.3pt;
+      color: var(--muted);
+    }
+
+    .attack-title {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .attack-text {
+      font-size: 8.7pt;
+      line-height: 1.4;
+      color: var(--body);
+    }
+
+    .attack-fix {
+      font-size: 8.4pt;
+      line-height: 1.38;
+      color: var(--ink);
+      padding-top: 3pt;
+      border-top: 1px dashed var(--hairline);
+    }
+
+    /* Page 4: Section 8 Insights */
+    .insight-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7.5pt;
+    }
+
+    .insight-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10pt;
+      padding-bottom: 7.5pt;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .insight-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .insight-pill {
+      flex-shrink: 0;
+      width: 22pt;
+      height: 22pt;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 8.3pt;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1pt;
+    }
+
+    .insight-content {
+      font-size: 9.3pt;
+      line-height: 1.48;
+      color: var(--body);
+    }
+
+    .insight-headline {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Web UI 4-Card Strip */
+    .webui-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8pt;
+      margin-top: 4pt;
+    }
+
+    .webui-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 6pt;
+      padding: 8pt 9pt;
+    }
+
+    .webui-title {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3pt;
+      white-space: nowrap;
+    }
+
+    .webui-desc {
+      font-size: 8.5pt;
+      line-height: 1.4;
+      color: var(--body);
+    }
+
+    /* References & AI Disclosure */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14pt;
+      margin-top: 2pt;
+    }
+
+    .ref-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4.5pt;
+      margin-top: 5pt;
+    }
+
+    .ref-list li {
+      font-size: 8.7pt;
+      line-height: 1.42;
+      color: var(--body);
+      padding-left: 9pt;
+      position: relative;
+    }
+
+    .ref-list li::before {
+      content: "•";
+      color: var(--accent);
+      font-weight: 700;
+      position: absolute;
+      left: 0;
+    }
+
+    .ai-box {
+      background: var(--surface);
+      border-left: 3pt solid var(--accent);
+      border-radius: 0 6pt 6pt 0;
+      padding: 9pt 11pt;
+      display: flex;
+      flex-direction: column;
+      gap: 5pt;
+    }
+
+    .ai-title {
+      font-size: 9.3pt;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ai-box p {
+      font-size: 8.7pt;
+      line-height: 1.45;
+      color: var(--body);
+    }
+
+    /* Running Editorial Footer */
+    .page-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6.5pt;
+      border-top: 1px solid var(--hairline);
+      font-size: 8pt;
+      color: var(--muted);
+    }
+
+    .page-footer strong {
+      color: var(--body);
+      font-weight: 600;
+    }
+  </style>
 </head>
 <body>
 
-<!-- ==================== PAGE 1 ==================== -->
-<div class="header">
-  <div>
-    <h1>VeriVote-GS15 — Project Report</h1>
-    <p class="subtitle">A Verifiable Homomorphic Electronic Voting Platform Built from Scratch in Python</p>
+<!-- ==================== PAGE 1: BIG PICTURE & ARCHITECTURE ==================== -->
+<section class="page page-p1">
+  <div class="page-body">
+
+    <header class="masthead">
+      <div>
+        <div class="kicker">GS15 Cryptography · Project Report</div>
+        <h1>VeriVote-GS15</h1>
+        <p class="subtitle">A Secret, End-to-End Verifiable Electronic Voting Platform Built From Scratch in Pure Python</p>
+      </div>
+      <div class="meta-col">
+        <div><strong>Course:</strong> GS15 (R. Cogranne, Autumn 2026–2027)</div>
+        <div><strong>Author:</strong> Chavdar Krasimirov (Solo Project)</div>
+        <div><strong>Repo:</strong> github.com/Krasimirov4040/Verivote-GS15</div>
+        <div><strong>Runtime:</strong> Python 3.15 · Zero Crypto Libraries</div>
+      </div>
+    </header>
+
+    <div class="hero-box">
+      <p>
+        <strong>The Core Idea:</strong> Electronic voting normally faces a paradox—keeping every ballot secret while letting anyone verify the final count. <strong>VeriVote-GS15 solves both at once.</strong> Voters lock their choices (<code>0</code> or <code>1</code>) inside homomorphic ElGamal ciphertexts that can be multiplied together while still encrypted. Scrutineers decrypt only the final aggregate sum <em>T</em>—never an individual vote—and attach a Zero-Knowledge Proof showing the tally is honest.
+      </p>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat-card">
+        <div class="stat-val">7 + 1</div>
+        <div class="stat-label">Normative crypto blocks in <code>libgs15.py</code> + Chaum–Pedersen ZKP</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">0</div>
+        <div class="stat-label">External or stdlib crypto imports (AST-verified across 22 files)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val emerald">60 / 60</div>
+        <div class="stat-label">Unit &amp; Section 8 control-vector tests passing cleanly</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">8 / 8</div>
+        <div class="stat-label">Automated audit checks via CLI &amp; Local Web Dashboard</div>
+      </div>
+    </div>
+
+    <div>
+      <h2><span class="sec-num">01</span> <span>How an Election Works — 6-Phase Lifecycle</span></h2>
+      <p style="margin-bottom: 7pt;">
+        Every phase writes deterministic, canonical JSON artifacts so any independent observer can replay the entire election from start to finish without trusting the server.
+      </p>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 700 226" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 z" fill="#64748b"/>
+            </marker>
+            <clipPath id="clip1"><rect x="8" y="8" width="204" height="86" rx="8"/></clipPath>
+            <clipPath id="clip2"><rect x="248" y="8" width="204" height="86" rx="8"/></clipPath>
+            <clipPath id="clip3"><rect x="488" y="8" width="204" height="86" rx="8"/></clipPath>
+            <clipPath id="clip4"><rect x="8" y="132" width="204" height="86" rx="8"/></clipPath>
+            <clipPath id="clip5"><rect x="248" y="132" width="204" height="86" rx="8"/></clipPath>
+            <clipPath id="clip6"><rect x="488" y="132" width="204" height="86" rx="8"/></clipPath>
+          </defs>
+
+          <!-- Row 1 Cards -->
+          <!-- Step 1 -->
+          <rect x="8" y="8" width="204" height="86" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <rect x="8" y="8" width="204" height="5" fill="#1d4ed8" clip-path="url(#clip1)"/>
+          <circle cx="28" cy="33" r="10.5" fill="#eff6ff"/>
+          <text x="28" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">1</text>
+          <text x="45" y="37" font-size="11.8" font-weight="700" fill="#0f172a">Setup &amp; Certification</text>
+          <text x="20" y="57" font-size="10.1" fill="#475569">Authority generates parameters,</text>
+          <text x="20" y="72" font-size="10.1" fill="#475569">signs election &amp; voter registry.</text>
+          <text x="20" y="87" font-size="8.9" font-family="Menlo, monospace" fill="#1d4ed8">election.json · voters.json</text>
+
+          <!-- Arrow 1 -> 2 -->
+          <line x1="214" y1="51" x2="241" y2="51" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Step 2 -->
+          <rect x="248" y="8" width="204" height="86" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <rect x="248" y="8" width="204" height="5" fill="#1d4ed8" clip-path="url(#clip2)"/>
+          <circle cx="268" cy="33" r="10.5" fill="#eff6ff"/>
+          <text x="268" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">2</text>
+          <text x="285" y="37" font-size="11.8" font-weight="700" fill="#0f172a">Secret Vote Casting</text>
+          <text x="260" y="57" font-size="10.1" fill="#475569">Voter encrypts v ∈ {0, 1} with</text>
+          <text x="260" y="72" font-size="10.1" fill="#475569">ElGamal-GS &amp; deterministic DSA.</text>
+          <text x="260" y="87" font-size="8.9" font-family="Menlo, monospace" fill="#1d4ed8">(a, b) + deterministic sig</text>
+
+          <!-- Arrow 2 -> 3 -->
+          <line x1="454" y1="51" x2="481" y2="51" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Step 3 -->
+          <rect x="488" y="8" width="204" height="86" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <rect x="488" y="8" width="204" height="5" fill="#0d9488" clip-path="url(#clip3)"/>
+          <circle cx="508" cy="33" r="10.5" fill="#f0fdfa"/>
+          <text x="508" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="#0d9488">3</text>
+          <text x="525" y="37" font-size="11.8" font-weight="700" fill="#0f172a">Public Hash-Chain Board</text>
+          <text x="500" y="57" font-size="10.1" fill="#475569">Append-only log links each block</text>
+          <text x="500" y="72" font-size="10.1" fill="#475569">via HASH-GS; last valid vote wins.</text>
+          <text x="500" y="87" font-size="8.9" font-family="Menlo, monospace" fill="#0d9488">board.jsonl · H(prev ‖ b)</text>
+
+          <!-- Smooth rounded connector Row 1 -> Row 2 -->
+          <path d="M 590 94 L 590 106 Q 590 113 583 113 L 117 113 Q 110 113 110 120 L 110 129"
+                fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+          <!-- Row 2 Cards -->
+          <!-- Step 4 -->
+          <rect x="8" y="132" width="204" height="86" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <rect x="8" y="132" width="204" height="5" fill="#4f46e5" clip-path="url(#clip4)"/>
+          <circle cx="28" cy="157" r="10.5" fill="#eef2ff"/>
+          <text x="28" y="161" text-anchor="middle" font-size="11" font-weight="700" fill="#4f46e5">4</text>
+          <text x="45" y="161" font-size="11.8" font-weight="700" fill="#0f172a">Homomorphic Tally</text>
+          <text x="20" y="181" font-size="10.1" fill="#475569">Multiply valid ballots, decrypt gᵀ,</text>
+          <text x="20" y="196" font-size="10.1" fill="#475569">solve T via BSGS + attach ZKP.</text>
+          <text x="20" y="211" font-size="8.9" font-family="Menlo, monospace" fill="#4f46e5">result.json + Chaum–Pedersen</text>
+
+          <!-- Arrow 4 -> 5 -->
+          <line x1="214" y1="175" x2="241" y2="175" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Step 5 -->
+          <rect x="248" y="132" width="204" height="86" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+          <rect x="248" y="132" width="204" height="5" fill="#475569" clip-path="url(#clip5)"/>
+          <circle cx="268" cy="157" r="10.5" fill="#f1f5f9"/>
+          <text x="268" y="161" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">5</text>
+          <text x="285" y="161" font-size="11.8" font-weight="700" fill="#0f172a">Confidential Archive</text>
+          <text x="260" y="181" font-size="10.1" fill="#475569">Encrypt board &amp; tally with AES-GS</text>
+          <text x="260" y="196" font-size="10.1" fill="#475569">CTR; wrap key via Rabin-GS CRT.</text>
+          <text x="260" y="211" font-size="8.9" font-family="Menlo, monospace" fill="#475569">archive.bin · archive.json</text>
+
+          <!-- Arrow 5 -> 6 -->
+          <line x1="454" y1="175" x2="481" y2="175" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Step 6 -->
+          <rect x="488" y="132" width="204" height="86" rx="8" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.3"/>
+          <rect x="488" y="132" width="204" height="5" fill="#047857" clip-path="url(#clip6)"/>
+          <circle cx="508" cy="157" r="10.5" fill="#d1fae5"/>
+          <text x="508" y="161" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">6</text>
+          <text x="525" y="161" font-size="11.8" font-weight="700" fill="#064e3b">Independent Audit</text>
+          <text x="500" y="181" font-size="10.1" fill="#065f46">Replays all 8 integrity, signature,</text>
+          <text x="500" y="196" font-size="10.1" fill="#065f46">product, ZKP &amp; archive checks.</text>
+          <text x="500" y="211" font-size="8.9" font-family="Menlo, monospace" fill="#047857">gsaudit → OK / FAIL verdict</text>
+        </svg>
+      </div>
+    </div>
+
+    <div>
+      <h2><span class="sec-num">02</span> <span>Separated Trust Roles &amp; Project Architecture</span></h2>
+      <p style="margin-bottom: 7pt;">
+        Cryptographic keys are strictly partitioned across four JSON files so no single actor can both forge ballots and read secret votes:
+      </p>
+      <div class="role-grid">
+        <div class="role-card">
+          <div class="role-title">Election Authority</div>
+          <span class="role-key">authority_key.json</span>
+          <p class="role-desc">Publishes parameters, certifies voter keys, and signs the tally &amp; archive. <strong>Cannot decrypt votes.</strong></p>
+        </div>
+        <div class="role-card teal">
+          <div class="role-title">Certified Voters</div>
+          <span class="role-key">voter_Vi.json</span>
+          <p class="role-desc">Encrypt ballots under the election key and sign them. Re-voting is allowed; the <strong>last valid ballot</strong> counts.</p>
+        </div>
+        <div class="role-card indigo">
+          <div class="role-title">Scrutineers</div>
+          <span class="role-key">tally_key.json</span>
+          <p class="role-desc">Hold the ElGamal private key to decrypt only <em>g<sup>T</sup></em> and emit a verifiable <strong>Chaum–Pedersen ZKP</strong>.</p>
+        </div>
+        <div class="role-card slate">
+          <div class="role-title">Archive Custodian</div>
+          <span class="role-key">archive_key.json</span>
+          <p class="role-desc">Unwraps the Rabin archive key. <strong>Public observers need no key</strong> to run <code>gsaudit</code> on public files.</p>
+        </div>
+      </div>
+
+      <div class="repo-bar" style="margin-top: 7.5pt;">
+        <div class="repo-item">
+          <span class="repo-path">libgs15.py</span>
+          All 7 normative crypto blocks + Chaum–Pedersen ZKP.
+        </div>
+        <div class="repo-item">
+          <span class="repo-path">verivote/</span>
+          <code>protocol.py</code>, <code>cli.py</code>, <code>webui.py</code> &amp; 4-view UI.
+        </div>
+        <div class="repo-item">
+          <span class="repo-path">attacks/</span>
+          4 runnable security labs (<code>attack1..4.py</code>).
+        </div>
+        <div class="repo-item">
+          <span class="repo-path">tests/ &amp; docs/</span>
+          10 test modules (60 tests), deep dive &amp; demo script.
+        </div>
+      </div>
+    </div>
+
   </div>
-  <div class="meta">
-    <strong>Course:</strong> GS15 Cryptography (R. Cogranne, Autumn 2026–2027)<br>
-    <strong>Author:</strong> Krasimirov4040 (Solo Project)<br>
-    <strong>Repository:</strong> github.com/Krasimirov4040/Verivote-GS15<br>
-    <strong>Stack:</strong> Python 3.15 (Zero external/crypto libraries)
+
+  <footer class="page-footer">
+    <span><strong>VeriVote-GS15</strong> — GS15 Cryptography Project Report</span>
+    <span>Page 1 of 4</span>
+  </footer>
+</section>
+
+<!-- ==================== PAGE 2: CRYPTOGRAPHIC CORE & CHALLENGES ==================== -->
+<section class="page">
+  <div class="page-body">
+
+    <div>
+      <h2><span class="sec-num">03</span> <span>Custom Cryptographic Core (<code>libgs15.py</code>)</span></h2>
+      <p style="margin-bottom: 7pt;">
+        Every primitive is built from scratch in pure Python with <strong>zero crypto imports</strong> (AST-verified across all 22 <code>.py</code> files). Binary square-and-multiply <code>mod_pow</code> was verified before using <code>pow</code> in 1024-bit Miller–Rabin loops (Section 3).
+      </p>
+
+      <div class="crypto-grid">
+        <div class="crypto-item">
+          <div class="crypto-head">
+            <span class="crypto-name">Base Modular Arithmetic</span>
+            <span class="crypto-tag">Block 1</span>
+          </div>
+          <p class="crypto-desc"><strong>Powers keygen &amp; prime math:</strong> <code>gcd</code>, <code>extended_gcd</code>, <code>mod_inverse</code>, <code>mod_pow</code>, <code>miller_rabin</code> &amp; safe primes (<em>p = 2q + 1</em>).</p>
+        </div>
+
+        <div class="crypto-item">
+          <div class="crypto-head">
+            <span class="crypto-name">AES-GS-128 (CTR Mode)</span>
+            <span class="crypto-tag">Block 2</span>
+          </div>
+          <p class="crypto-desc"><strong>Encrypts the final archive:</strong> modified AES-CTR over <em>GF(2<sup>8</sup>)/0x11D</em>, custom S-box (<code>0x5A</code> affine) &amp; ShiftRows <code>(1,2,3,0)</code>.</p>
+        </div>
+
+        <div class="crypto-item">
+          <div class="crypto-head">
+            <span class="crypto-name">HASH-GS-128</span>
+            <span class="crypto-tag">Block 3</span>
+          </div>
+          <p class="crypto-desc"><strong>Chains ballots against edits:</strong> Matyas–Meyer–Oseas over AES-GS (IV <code>GS15-Hash-128-v1</code>) with MD padding on <code>board.jsonl</code>.</p>
+        </div>
+
+        <div class="crypto-item">
+          <div class="crypto-head">
+            <span class="crypto-name">KDF-GS &amp; DRBG-GS</span>
+            <span class="crypto-tag">Block 4</span>
+          </div>
+          <p class="crypto-desc"><strong>Generates keys &amp; randomness:</strong> MGF1-style KDF + modified Blum–Blum–Shub PRNG auto-reseeding every 2<sup>16</sup> bytes.</p>
+        </div>
+
+        <div class="crypto-item">
+          <div class="crypto-head">
+            <span class="crypto-name">Homomorphic ElGamal + BSGS</span>
+            <span class="crypto-tag">Block 5</span>
+          </div>
+          <p class="crypto-desc"><strong>Hides votes, sums secretly:</strong> encrypts <em>g<sup>v</sup></em> so multiplying ballots adds votes; bounded BSGS recovers <em>T</em> in <em>O(√N)</em> time.</p>
+        </div>
+
+        <div class="crypto-item">
+          <div class="crypto-head">
+            <span class="crypto-name">Rabin-GS Key Transport</span>
+            <span class="crypto-tag">Block 6</span>
+          </div>
+          <p class="crypto-desc"><strong>Seals the archive key:</strong> squares the 16-byte key + <code>0xB7×8</code> tag mod <em>n = pq</em>; unwraps uniquely via 4 CRT roots.</p>
+        </div>
+
+        <div class="crypto-item">
+          <div class="crypto-head">
+            <span class="crypto-name">Deterministic DSA-GS</span>
+            <span class="crypto-tag">Block 7</span>
+          </div>
+          <p class="crypto-desc"><strong>Signs ballots, registry &amp; tally:</strong> shares <em>(p, q, g)</em> and derives nonce <em>k</em> via <code>kdf_gs(x ‖ H(m) ‖ ctr)</code> to prevent reuse.</p>
+        </div>
+
+        <div class="crypto-item bonus">
+          <div class="crypto-head">
+            <span class="crypto-name">Chaum–Pedersen ZKP</span>
+            <span class="crypto-tag">Bonus</span>
+          </div>
+          <p class="crypto-desc"><strong>Proves the tally is honest:</strong> Fiat–Shamir proof (<code>GS15-CP-ZKP-v1</code>) showing <em>log<sub>g</sub>(h) = log<sub>A</sub>(B·g<sup>−T</sup>)</em> without leaking <em>x</em>.</p>
+        </div>
+      </div>
+
+      <div class="verify-bar" style="margin-top: 7.5pt;">
+        <span class="verify-badge">60 / 60 PASS</span>
+        <div class="verify-text">
+          <strong>Section 8 Control Vectors &amp; Tests (<code>python3 -m unittest discover -s tests</code>):</strong> 10 modules verify every hand-calculable vector—Test 1 (<code>2·0x80=0x1D</code>, <code>inv(2)=0x8E</code>), Test 2 (S-box <code>0x5A, 0x58, 0x47</code> &amp; 10 <code>Rcon</code>), Test 3 (<code>221</code> composite; <code>2047</code> passes base 2, fails base 3), Tests 4–5 (ElGamal <code>T=2</code>; <code>2<sup>T</sup>≡9 (mod 23) → T=5</code>), Tests 6–7 (DSA <code>k=5, x=3</code>; Rabin CRT <code>m=20</code>)—plus E2E CLI, attacks, and Web UI.
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2><span class="sec-num">04</span> <span>Engineering Difficulties &amp; Concrete Solutions</span></h2>
+      <p style="margin-bottom: 4pt;">
+        Implementing a full protocol in pure Python surfaced five real performance, security, and robustness hurdles:
+      </p>
+
+      <div class="challenge-list">
+        <div class="challenge-row">
+          <div class="challenge-title">
+            1024-Bit Safe Prime Speed
+            <span class="challenge-sub">Performance</span>
+          </div>
+          <div class="challenge-body">
+            Searching for pairs <em>(p, q)</em> with <em>p = 2q + 1</em> tests thousands of 1024-bit candidates. Constraining <strong><em>q ≡ 5 (mod 6)</em></strong>, sieving odd primes &lt; 1000, and adding a fast base-2 Miller–Rabin pre-screen cut generation to <strong>~4.5–15 s</strong>.
+          </div>
+        </div>
+
+        <div class="challenge-row">
+          <div class="challenge-title">
+            Subgroup &amp; Bool Guards
+            <span class="challenge-sub">Soundness</span>
+          </div>
+          <div class="challenge-body">
+            Injecting order-2 element <em>p − 1</em> leaks <em>x mod 2</em>, and Python treats <code>bool</code> as <code>int</code>. We enforced <strong><code>val<sup>q</sup> ≡ 1 (mod p)</code></strong> on all keys, ballots, and ZKP commitments, plus explicit <code>not isinstance(v, bool)</code> checks.
+          </div>
+        </div>
+
+        <div class="challenge-row">
+          <div class="challenge-title">
+            DRBG Cycles &amp; Throughput
+            <span class="challenge-sub">PRNG reliability</span>
+          </div>
+          <div class="challenge-body">
+            Degenerate BBS seeds collapse output, and rebuilding a Blum modulus per ballot stalled 100-voter runs. A valid-state guard (<em>gcd(s, n) = 1, s² ≢ 1</em>), 2<sup>16</sup>-byte auto-reseed, and workflow reuse reached <strong>~200 ballots/s</strong>.
+          </div>
+        </div>
+
+        <div class="challenge-row">
+          <div class="challenge-title">
+            Attack 2 Spec Typo
+            <span class="challenge-sub">Spec alignment</span>
+          </div>
+          <div class="challenge-body">
+            PDF Section 7 mentions truncating 128-bit <code>HASH-GS</code> to "320 bits" while citing <em>√(2<sup>32</sup>)</em>. We implemented <strong>32-bit (4-byte) truncation</strong> matching the 65,536 birthday bound and documented the correction transparently.
+          </div>
+        </div>
+
+        <div class="challenge-row">
+          <div class="challenge-title">
+            Hardened Faulty Audits
+            <span class="challenge-sub">Defensive parsing</span>
+          </div>
+          <div class="challenge-body">
+            Canonical JSON (<code>sort_keys=True</code>) and isolating all 8 checks inside <code>audit_election</code> with strict schema/type validation ensure truncated files, bad hex, or wrong keys always emit clean diagnostic <strong>FAIL</strong> reports without crashing.
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
-</div>
 
-<div class="callout">
-  <strong>Executive Summary:</strong> VeriVote-GS15 implements all 7 normative cryptographic blocks from scratch in <code>libgs15.py</code>, integrated into a 6-phase election protocol (<code>verivote/</code>), a full CLI, 4 security lab attacks (<code>attacks/</code>), <strong>60/60 passing unit tests</strong> (including all Section 8 control vectors), plus two extras: the <strong>Chaum–Pedersen Zero-Knowledge Decryption Proof (bonus)</strong> and an offline <strong>Local Web Dashboard</strong> (<code>python3 -m verivote webui</code>) for live demonstration.
-</div>
+  <footer class="page-footer">
+    <span><strong>VeriVote-GS15</strong> — Cryptographic Core &amp; Engineering Decisions</span>
+    <span>Page 2 of 4</span>
+  </footer>
+</section>
 
-<h2>1. System Architecture &amp; Protocol Flow</h2>
-<p>
-  VeriVote-GS15 reconciles <strong>ballot secrecy</strong> with <strong>end-to-end public verifiability</strong>. Voters encrypt choices <code>v &isin; {0, 1}</code> under an exponential ElGamal public key and sign them with deterministic DSA. No individual ballot is ever decrypted: scrutineers multiply valid ciphertexts homomorphically into one aggregate ciphertext <code>(A, B)</code>, decrypt only <code>g<sup>T</sup></code>, recover the sum <code>T</code> via Baby-Step/Giant-Step (BSGS), and attach a Chaum–Pedersen ZKP proving decryption honesty.
-</p>
+<!-- ==================== PAGE 3: CLI, BENCHMARKS & SECURITY LAB ==================== -->
+<section class="page page-p3">
+  <div class="page-body">
 
-<div class="diagram-box">
-  <svg viewBox="0 0 740 128" width="100%" height="118" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Arial,sans-serif">
-    <defs>
-      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-      </marker>
-    </defs>
-    <!-- Boxes -->
-    <rect x="6" y="14" width="106" height="58" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
-    <text x="59" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e3a8a">1. Setup</text>
-    <text x="59" y="47" text-anchor="middle" font-size="7.8" fill="#334155">Authority signs</text>
-    <text x="59" y="59" text-anchor="middle" font-size="7.8" fill="#334155">election &amp; voters</text>
+    <div>
+      <h2><span class="sec-num">05</span> <span>Command-Line Interface — Quickstart &amp; Reference</span></h2>
+      <p style="margin-bottom: 4.5pt;">
+        Every command runs via <code>python3 -m verivote &lt;cmd&gt;</code> (non-zero exit on error) using <code>data/</code> by default—every line below is copy-paste valid:
+      </p>
+      <div class="cli-box">
+        <div><span class="c-dim"># 1. Automated 20-voter simulation (10% fault injection + 8-check audit):</span></div>
+        <div><span class="c-cmd">python3 -m verivote simulate</span> <span class="c-flag">--voters</span> 20 <span class="c-flag">--error-rate</span> 0.1 <span class="c-flag">--demo</span></div>
+        <div style="margin-top:2.5pt;"><span class="c-dim"># 2. Full 1024-bit election in data/ (switch --production to --demo for fast runs):</span></div>
+        <div><span class="c-cmd">python3 -m verivote setup</span> <span class="c-flag">--question</span> "Approve?" <span class="c-flag">--voters</span> 4 <span class="c-flag">--production</span></div>
+        <div><span class="c-cmd">python3 -m verivote vote</span>  <span class="c-flag">--voter-key</span> data/voter_V1.json <span class="c-flag">--choice</span> YES</div>
+        <div><span class="c-cmd">python3 -m verivote tally</span> &amp;&amp; <span class="c-cmd">python3 -m verivote archive</span> &amp;&amp; <span class="c-cmd">python3 -m verivote audit</span></div>
+      </div>
 
-    <line x1="112" y1="43" x2="128" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <div class="cmd-ref">
+        <div class="cmd-row"><span class="cmd-name">keygen</span><span>Params &amp; 4 role keys (<code>--voters</code>, <code>--demo|--production</code>)</span></div>
+        <div class="cmd-row"><span class="cmd-name">setup</span><span>Sign <code>election.json</code>, certify voters &amp; init board</span></div>
+        <div class="cmd-row"><span class="cmd-name">vote</span><span>Encrypt &amp; sign ballot (<code>--voter-key</code>, <code>--choice</code>)</span></div>
+        <div class="cmd-row"><span class="cmd-name">tally</span><span>Homomorphic sum, BSGS &amp; ZKP → <code>result.json</code></span></div>
+        <div class="cmd-row"><span class="cmd-name">archive</span><span>AES-GS-CTR + Rabin wrap → <code>archive.bin/.json</code></span></div>
+        <div class="cmd-row"><span class="cmd-name">audit</span><span>Replay 8 checks (<code>--archive-key</code>) → <code>gsaudit</code></span></div>
+        <div class="cmd-row"><span class="cmd-name">simulate</span><span>Full E2E run with faults, tamper check &amp; timings</span></div>
+        <div class="cmd-row"><span class="cmd-name">webui</span><span>Local 4-view HTTP dashboard (<code>--host</code>, <code>--port</code>)</span></div>
+      </div>
+    </div>
 
-    <rect x="130" y="14" width="110" height="58" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
-    <text x="185" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e3a8a">2. Vote</text>
-    <text x="185" y="47" text-anchor="middle" font-size="7.8" fill="#334155">ElGamal-GS(v)</text>
-    <text x="185" y="59" text-anchor="middle" font-size="7.8" fill="#334155">+ Det. DSA-GS sig</text>
+    <div>
+      <h2><span class="sec-num">06</span> <span>Measured Performance — <code>--demo</code> vs <code>--production</code></span></h2>
+      <p style="margin-bottom: 5pt;">
+        Measured via <code>run_simulation</code> (Python 3.15.3, macOS, <strong>20 voters / 23 ballots</strong>, 10% faults). Production 1024-bit runtime is dominated by one-time safe-prime search, while voting still runs at <strong>18.1 ballots/sec</strong>.
+      </p>
 
-    <line x1="240" y1="43" x2="256" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <div class="bench-wrap">
+        <div class="bench-chart">
+          <svg viewBox="0 0 468 156" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+            <!-- Legend -->
+            <rect x="62" y="2" width="10" height="7.5" rx="2" fill="#0d9488"/>
+            <text x="76" y="9" font-size="8.6" font-weight="600" fill="#334155">--demo (23 ballots, 128-bit)</text>
+            <rect x="226" y="2" width="10" height="7.5" rx="2" fill="#1d4ed8"/>
+            <text x="240" y="9" font-size="8.6" font-weight="600" fill="#334155">--production (23 ballots, 1024-bit)</text>
 
-    <rect x="258" y="14" width="112" height="58" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.4"/>
-    <text x="314" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#14532d">3. Public Board</text>
-    <text x="314" y="47" text-anchor="middle" font-size="7.8" fill="#334155">board.jsonl</text>
-    <text x="314" y="59" text-anchor="middle" font-size="7.8" fill="#334155">HASH-GS-128 chain</text>
+            <!-- Soft vertical gridlines (0s at x=62, 5.0s at x=402 -> 68px per sec) -->
+            <line x1="62" y1="17" x2="62" y2="143" stroke="#cbd5e1" stroke-width="1"/>
+            <line x1="130" y1="17" x2="130" y2="143" stroke="#eef2f6" stroke-width="0.9" stroke-dasharray="2 2"/>
+            <line x1="198" y1="17" x2="198" y2="143" stroke="#eef2f6" stroke-width="0.9" stroke-dasharray="2 2"/>
+            <line x1="266" y1="17" x2="266" y2="143" stroke="#eef2f6" stroke-width="0.9" stroke-dasharray="2 2"/>
+            <line x1="334" y1="17" x2="334" y2="143" stroke="#eef2f6" stroke-width="0.9" stroke-dasharray="2 2"/>
+            <line x1="402" y1="17" x2="402" y2="143" stroke="#eef2f6" stroke-width="0.9" stroke-dasharray="2 2"/>
 
-    <line x1="370" y1="43" x2="386" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+            <!-- X axis ticks -->
+            <text x="62" y="153" text-anchor="middle" font-size="7.8" fill="#64748b">0s</text>
+            <text x="130" y="153" text-anchor="middle" font-size="7.8" fill="#64748b">1s</text>
+            <text x="198" y="153" text-anchor="middle" font-size="7.8" fill="#64748b">2s</text>
+            <text x="266" y="153" text-anchor="middle" font-size="7.8" fill="#64748b">3s</text>
+            <text x="334" y="153" text-anchor="middle" font-size="7.8" fill="#64748b">4s</text>
+            <text x="402" y="153" text-anchor="middle" font-size="7.8" fill="#64748b">5s</text>
 
-    <rect x="388" y="14" width="118" height="58" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="1.4"/>
-    <text x="447" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#713f12">4. Tally + ZKP</text>
-    <text x="447" y="47" text-anchor="middle" font-size="7.8" fill="#334155">Product + BSGS</text>
-    <text x="447" y="59" text-anchor="middle" font-size="7.8" fill="#334155">+ Chaum-Pedersen</text>
+            <!-- Row 1: keygen (0.009 vs 4.529 -> 2.5px vs 308.0px) -->
+            <text x="54" y="31" text-anchor="end" font-size="9.2" font-weight="700" fill="#0f172a">keygen</text>
+            <rect x="62" y="20" width="2.5" height="7" rx="1.5" fill="#0d9488"/>
+            <text x="69" y="26.5" font-size="8" fill="#0f766e">0.009 s</text>
+            <rect x="62" y="29" width="308.0" height="8" rx="2" fill="#1d4ed8"/>
+            <text x="376" y="35.8" font-size="8.2" font-weight="700" fill="#1e3a8a">4.529 s*</text>
 
-    <line x1="506" y1="43" x2="522" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+            <!-- Row 2: setup (0.078 vs 1.041 -> 5.3px vs 70.8px) -->
+            <text x="54" y="52" text-anchor="end" font-size="9.2" font-weight="700" fill="#0f172a">setup</text>
+            <rect x="62" y="41" width="5.3" height="7" rx="1.5" fill="#0d9488"/>
+            <text x="72" y="47.5" font-size="8" fill="#0f766e">0.078 s</text>
+            <rect x="62" y="50" width="70.8" height="8" rx="2" fill="#1d4ed8"/>
+            <text x="139" y="56.8" font-size="8.2" font-weight="700" fill="#1e3a8a">1.041 s</text>
 
-    <rect x="524" y="14" width="104" height="58" rx="6" fill="#faf5ff" stroke="#9333ea" stroke-width="1.4"/>
-    <text x="576" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#581c87">5. Archive</text>
-    <text x="576" y="47" text-anchor="middle" font-size="7.8" fill="#334155">AES-GS-CTR +</text>
-    <text x="576" y="59" text-anchor="middle" font-size="7.8" fill="#334155">Rabin-GS key wrap</text>
+            <!-- Row 3: vote (0.113 vs 1.269 -> 7.7px vs 86.3px) -->
+            <text x="54" y="73" text-anchor="end" font-size="9.2" font-weight="700" fill="#0f172a">vote</text>
+            <rect x="62" y="62" width="7.7" height="7" rx="1.5" fill="#0d9488"/>
+            <text x="75" y="68.5" font-size="8" fill="#0f766e">0.113 s (203 /s)</text>
+            <rect x="62" y="71" width="86.3" height="8" rx="2" fill="#1d4ed8"/>
+            <text x="154" y="77.8" font-size="8.2" font-weight="700" fill="#1e3a8a">1.269 s (18.1 /s)</text>
 
-    <line x1="628" y1="43" x2="644" y2="43" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+            <!-- Row 4: tally (0.171 vs 1.730 -> 11.6px vs 117.6px) -->
+            <text x="54" y="94" text-anchor="end" font-size="9.2" font-weight="700" fill="#0f172a">tally</text>
+            <rect x="62" y="83" width="11.6" height="7" rx="1.5" fill="#0d9488"/>
+            <text x="79" y="89.5" font-size="8" fill="#0f766e">0.171 s</text>
+            <rect x="62" y="92" width="117.6" height="8" rx="2" fill="#1d4ed8"/>
+            <text x="186" y="98.8" font-size="8.2" font-weight="700" fill="#1e3a8a">1.730 s (BSGS + ZKP)</text>
 
-    <rect x="646" y="14" width="88" height="58" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.4"/>
-    <text x="690" y="33" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0c4a6e">6. Audit</text>
-    <text x="690" y="47" text-anchor="middle" font-size="7.8" fill="#334155">Replays all</text>
-    <text x="690" y="59" text-anchor="middle" font-size="7.8" fill="#334155">8 checks (OK/FAIL)</text>
+            <!-- Row 5: archive (0.298 vs 2.077 -> 20.3px vs 141.2px) -->
+            <text x="54" y="115" text-anchor="end" font-size="9.2" font-weight="700" fill="#0f172a">archive</text>
+            <rect x="62" y="104" width="20.3" height="7" rx="1.5" fill="#0d9488"/>
+            <text x="88" y="110.5" font-size="8" fill="#0f766e">0.298 s</text>
+            <rect x="62" y="113" width="141.2" height="8" rx="2" fill="#1d4ed8"/>
+            <text x="209" y="119.8" font-size="8.2" font-weight="700" fill="#1e3a8a">2.077 s (AES + Rabin)</text>
 
-    <!-- Separated keys bar -->
-    <rect x="6" y="86" width="728" height="34" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="4,3"/>
-    <text x="370" y="101" text-anchor="middle" font-size="8.4" font-weight="600" fill="#0f172a">Strict Key Separation Across Roles</text>
-    <text x="370" y="114" text-anchor="middle" font-size="7.8" fill="#475569">Authority (authority_key.json)  |  Voters (voter_Vi.json)  |  Scrutineers (tally_key.json)  |  Archive Custodian (archive_key.json)</text>
-  </svg>
-</div>
+            <!-- Row 6: audit (0.408 vs 2.990 -> 27.7px vs 203.3px) -->
+            <text x="54" y="136" text-anchor="end" font-size="9.2" font-weight="700" fill="#0f172a">audit</text>
+            <rect x="62" y="125" width="27.7" height="7" rx="1.5" fill="#0d9488"/>
+            <text x="95" y="131.5" font-size="8" fill="#0f766e">0.408 s</text>
+            <rect x="62" y="134" width="203.3" height="8" rx="2" fill="#1d4ed8"/>
+            <text x="271" y="140.8" font-size="8.2" font-weight="700" fill="#1e3a8a">2.990 s (all 8 checks)</text>
+          </svg>
+        </div>
 
-<table>
-  <thead>
-    <tr>
-      <th style="width:20%">Module / Folder</th>
-      <th style="width:26%">Implemented Components</th>
-      <th>Role in VeriVote-GS15</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>libgs15.py</code></td>
-      <td>Blocks 1–7 + Chaum–Pedersen ZKP</td>
-      <td>Pure-Python crypto core: Base arithmetic, <code>AES-GS-128</code> (<code>0x11D</code>, custom S-box, CTR), <code>HASH-GS-128</code> (MMO), <code>KDF-GS</code> &amp; <code>DrbgGS</code> (BBS), homomorphic <code>ElGamal-GS</code> + <code>bsgs</code> + ZKP, <code>Rabin-GS</code> (CRT), deterministic <code>DSA-GS</code>.</td>
-    </tr>
-    <tr>
-      <td><code>verivote/protocol.py</code><br><code>verivote/cli.py</code></td>
-      <td>6-phase protocol, canonical JSON, 8-check <code>audit</code>, CLI</td>
-      <td>Generates separated keys, writes canonical artifacts (<code>election.json</code>, <code>voters.json</code>, <code>board.jsonl</code>, <code>result.json</code>, <code>archive.bin</code>, <code>archive.json</code>, <code>gsaudit</code>), enforces last-valid-ballot policy, runs <code>--demo</code> &amp; <code>--production</code>.</td>
-    </tr>
-    <tr>
-      <td><code>verivote/webui.py</code><br><code>verivote/static/index.html</code></td>
-      <td>Local HTTP server + 4-view web UI (stdlib only)</td>
-      <td>Interactive demonstration dashboard: <em>Election Studio</em>, <em>Hash-Chain Inspector</em> (1-click tamper + live audit), <em>Attack Playground</em>, and <em>Crypto/Code Peek</em>.</td>
-    </tr>
-    <tr>
-      <td><code>attacks/</code></td>
-      <td><code>attack1</code> .. <code>attack4</code></td>
-      <td>Runnable security labs: DSA nonce reuse, 32-bit truncated birthday collision, 20-bit DRBG seed brute-force + forgery, and 3 board tampering scenarios.</td>
-    </tr>
-    <tr>
-      <td><code>tests/</code> &amp; <code>docs/</code></td>
-      <td>10 test modules (60 tests), <code>README</code>, guides</td>
-      <td>One <code>unittest</code> module per primitive + protocol, attacks, and Web UI; plus technical reference (<code>docs/TECHNICAL_DEEP_DIVE.md</code>) and live demo script (<code>docs/DEFENSE_GUIDE_SIMPLE.md</code>).</td>
-    </tr>
-  </tbody>
-</table>
+        <div class="bench-aside">
+          <div class="mini-kpi">
+            <div class="mini-kpi-label">End-to-End Total (20v)</div>
+            <div class="mini-kpi-val">1.08 s vs 13.64 s</div>
+            <div class="mini-kpi-note">*1024-bit safe prime (~4.5–15 s)</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-label">100-Voter Demo Scale</div>
+            <div class="mini-kpi-val">199.3 ballots/s</div>
+            <div class="mini-kpi-note">Vote 0.53s · Tally 0.76s<br/>Full audit 1.76s (5% faults)</div>
+          </div>
+          <div class="mini-kpi emerald">
+            <div class="mini-kpi-label">Audit Verdict</div>
+            <div class="mini-kpi-val" style="color:#047857;">OK (8 / 8)</div>
+            <div class="mini-kpi-note">All demo, 100v &amp; 1024-bit runs pass</div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-<div class="page-break"></div>
+    <div>
+      <h2 style="margin-bottom: 5.5pt;"><span class="sec-num">07</span> <span>Security Lab — Breaking &amp; Defending VeriVote (<code>attacks/</code>)</span></h2>
 
-<h2>2. Key Implementation Choices &amp; Bonus Features</h2>
-<div class="grid-2">
-  <div class="card">
-    <h3>Zero-Crypto-Library Compliance</h3>
-    <ul>
-      <li>Static AST audit across all 22 <code>.py</code> files confirms <strong>zero imports</strong> of <code>hashlib</code>, <code>hmac</code>, <code>secrets</code>, <code>ssl</code>, <code>Crypto</code>, or any third-party package.</li>
-      <li>Binary square-and-multiply <code>mod_pow</code> is implemented from scratch and verified against Python's built-in <code>pow</code> before using <code>pow</code> inside 1024-bit Miller–Rabin loops (as allowed by Section 3).</li>
-      <li>Clean, consistent English identifiers and JSON artifact names throughout for code clarity and maintainability.</li>
-    </ul>
+      <div class="attack-grid">
+        <div class="attack-card">
+          <div class="attack-head">
+            <span class="attack-kicker">Attack 1</span>
+            <span class="attack-file">attack1_dsa_nonce.py</span>
+          </div>
+          <div class="attack-title">DSA Nonce Reuse Key Recovery</div>
+          <p class="attack-text">Reused <em>k = 5</em> on <em>e<sub>1</sub> = 7, e<sub>2</sub> = 8</em> (<em>p=23, q=11, g=2, x=3</em> → <code>(9,9)</code>, <code>(9,7)</code>); algebraically recovered exact <strong>k = 5</strong> and private key <strong>x = 3</strong>.</p>
+          <div class="attack-fix"><strong>Defense:</strong> Deterministic <code>kdf_gs(x ‖ H(m) ‖ ctr)</code> eliminates reuse.</div>
+        </div>
+
+        <div class="attack-card amber">
+          <div class="attack-head">
+            <span class="attack-kicker">Attack 2</span>
+            <span class="attack-file">attack2_birthday.py</span>
+          </div>
+          <div class="attack-title">32-Bit Truncated Birthday Collision</div>
+          <p class="attack-text">Truncated <code>HASH-GS-128</code> to 32 bits; found two distinct colliding messages in <strong>~65k–82k hashes</strong> (~20–30 s), matching <em>√(2<sup>32</sup>) = 65,536</em>.</p>
+          <div class="attack-fix"><strong>Defense:</strong> Birthday bound halves bits; real systems need ≥ 256-bit hashes.</div>
+        </div>
+
+        <div class="attack-card">
+          <div class="attack-head">
+            <span class="attack-kicker">Attack 3</span>
+            <span class="attack-file">attack3_weak_drbg.py</span>
+          </div>
+          <div class="attack-title">20-Bit Weak DRBG Seed &amp; Forgery</div>
+          <p class="attack-text">Leaked 8 public bytes from a 2<sup>20</sup> seed space; brute-force recovered the seed in <strong>&lt; 0.1 s</strong> (~196k tries), predicted the DSA key, and <strong>forged a ballot</strong>.</p>
+          <div class="attack-fix"><strong>Defense:</strong> Production seeds draw 32 bytes from <code>os.urandom</code>.</div>
+        </div>
+
+        <div class="attack-card indigo">
+          <div class="attack-head">
+            <span class="attack-kicker">Attack 4</span>
+            <span class="attack-file">attack4_board_tamper.py</span>
+          </div>
+          <div class="attack-title">Bulletin Board Tamper Diagnostics</div>
+          <p class="attack-text"><strong>Modify</strong> (<code>a+1</code>): breaks <code>prev_hash</code>, DSA sig/exclusions, product <code>(A,B)</code> &amp; archive. <strong>Delete / Reorder</strong>: breaks <code>num</code> sequence + hash chain, cascading to ballot, product &amp; archive checks.</p>
+          <div class="attack-fix"><strong>Defense:</strong> All 3 modes trigger <code>overall: FAIL</code> with pinpoint diagnostics.</div>
+        </div>
+      </div>
+    </div>
+
   </div>
-  <div class="card">
-    <h3>Protocol Integrity &amp; Bonus Features</h3>
-    <ul>
-      <li><strong>Canonical JSON</strong> (<code>sort_keys=True</code>, <code>separators=(",",":")</code>) ensures deterministic hashing and signing across files.</li>
-      <li><strong>Anti-duplication</strong>: all ballots stay on the append-only <code>board.jsonl</code>; <code>evaluate_board</code> counts only each certified voter's <em>last valid</em> ballot and logs earlier/invalid ones in <code>exclusions</code>.</li>
-      <li><strong>Bonus — Chaum–Pedersen ZKP</strong>: proves <code>log<sub>g</sub>(h) = log<sub>A</sub>(B&middot;g<sup>-T</sup>)</code> via Fiat–Shamir (tag <code>b"GS15-CP-ZKP-v1"</code>), verified by <code>audit</code>.</li>
-    </ul>
+
+  <footer class="page-footer">
+    <span><strong>VeriVote-GS15</strong> — CLI Reference, Benchmarks &amp; Security Lab</span>
+    <span>Page 3 of 4</span>
+  </footer>
+</section>
+
+<!-- ==================== PAGE 4: THEORY, WEB UI, REFERENCES & AI DISCLOSURE ==================== -->
+<section class="page">
+  <div class="page-body">
+
+    <div>
+      <h2><span class="sec-num">08</span> <span>Core Theoretical Takeaways (Section 8 — Essays 8a–8e)</span></h2>
+      <p style="margin-bottom: 8.5pt;">
+        Five foundational questions from Section 8 explain the exact mathematical design choices behind VeriVote-GS15:
+      </p>
+
+      <div class="insight-list">
+        <div class="insight-row">
+          <div class="insight-pill">8a</div>
+          <div class="insight-content">
+            <span class="insight-headline">Why use a safe prime <em>p = 2q + 1</em>?</span> — The multiplicative group ℤ<sub>p</sub>* has order <em>2q</em> with one large prime-order subgroup <em>G<sub>q</sub></em>, defeating Pohlig–Hellman attacks that exploit small prime factors of <em>p − 1</em>. Verifying <code>val<sup>q</sup> ≡ 1 (mod p)</code> also blocks order-2 small-subgroup leaks (<em>p − 1</em>).
+          </div>
+        </div>
+
+        <div class="insight-row">
+          <div class="insight-pill">8b</div>
+          <div class="insight-content">
+            <span class="insight-headline">Why is 8-bit BBS output weaker than 1-bit?</span> — Standard Blum–Blum–Shub reduces next-bit unpredictability to Quadratic Residuosity only for 1 bit (up to <em>O(log log n)</em> bits) per squaring. Emitting a full byte leaks 8× more algebraic constraints per step and lets Attack 3 filter 64 bits in just 8 squarings.
+          </div>
+        </div>
+
+        <div class="insight-row">
+          <div class="insight-pill">8c</div>
+          <div class="insight-content">
+            <span class="insight-headline">Why is the DSA nonce <em>k</em> secret-critical?</span> — Because <code>s = k<sup>−1</sup>(e + xr) mod q</code> is linear in both <em>x</em> and <em>k</em>, exposing <em>k</em> yields <code>x = (sk − e)r<sup>−1</sup> mod q</code> directly. Reusing <em>k</em> on two hashes <em>e<sub>1</sub> ≠ e<sub>2</sub></em> immediately reveals <code>k = (e<sub>1</sub> − e<sub>2</sub>)(s<sub>1</sub> − s<sub>2</sub>)<sup>−1</sup> mod q</code>; deterministic KDF derivation removes RNG failure completely.
+          </div>
+        </div>
+
+        <div class="insight-row">
+          <div class="insight-pill">8d</div>
+          <div class="insight-content">
+            <span class="insight-headline">BSGS complexity &amp; table size for <em>N = 10<sup>6</sup></em> ballots</span> — Splitting <em>T = i·m + j</em> with <em>m = ⌈√(N + 1)⌉</em> cuts discrete-log search from <em>O(N)</em> to <em>O(√N)</em> time and memory. Even at one million ballots, <em>m = 1,001</em> table entries and ≤ 1,000 giant steps (~2,000 multiplications) finish in under a millisecond.
+          </div>
+        </div>
+
+        <div class="insight-row">
+          <div class="insight-pill">8e</div>
+          <div class="insight-content">
+            <span class="insight-headline">Expected digests before a <em>b</em>-bit hash collision</span> — By the birthday paradox, a 50% chance arrives near <em>1.1774 · 2<sup>b/2</sup></em> and expected work is <em>E[K] ≈ √(π/2 · 2<sup>b</sup>) ≈ 1.2533 · 2<sup>b/2</sup></em>: ~82,137 digests for 32 bits, ~2<sup>64</sup> for 128 bits (too weak today), and ~2<sup>128</sup> for 256 bits (secure).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2><span class="sec-num">09</span> <span>Interactive Local Web Dashboard (<code>verivote webui</code>)</span></h2>
+      <p style="margin-bottom: 6pt;">
+        Alongside the mandatory CLI, <code>python3 -m verivote webui</code> launches a zero-dependency local server (<code>ThreadingHTTPServer</code>) exposing four live views backed directly by the real <code>libgs15.py</code>, <code>verivote/</code>, and <code>attacks/</code> code:
+      </p>
+
+      <div class="webui-grid">
+        <div class="webui-card">
+          <div class="webui-title">1. Election Studio</div>
+          <p class="webui-desc">Step-by-step setup, valid/corrupt/duplicate ballots, ZKP tally, archive &amp; 8-check audit.</p>
+        </div>
+        <div class="webui-card">
+          <div class="webui-title">2. Hash-Chain Inspector</div>
+          <p class="webui-desc">Visualizes <code>board.jsonl</code> hash links with 1-click Modify, Delete, Reorder &amp; Restore.</p>
+        </div>
+        <div class="webui-card">
+          <div class="webui-title">3. Attack Playground</div>
+          <p class="webui-desc">Runs Attacks 1–4 interactively and displays recovered secrets, attempts &amp; timings.</p>
+        </div>
+        <div class="webui-card">
+          <div class="webui-title">4. Crypto / Code Peek</div>
+          <p class="webui-desc">Inspects canonical JSON artifacts and runs live demo vs production benchmarks.</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2><span class="sec-num">10</span> <span>Resources &amp; Generative AI Disclosure</span></h2>
+      <div class="bottom-grid">
+        <div>
+          <div style="font-size: 9.3pt; font-weight: 700; color: var(--ink);">References &amp; Resources Used</div>
+          <ul class="ref-list">
+            <li><strong>Course Specification:</strong> <em>GS15 – Cryptographie, Projet VeriVote</em> (R. Cogranne, Autumn 2026–2027).</li>
+            <li><strong>Standards:</strong> NIST FIPS 197 (AES-128 structure) &amp; FIPS 186-4 / RFC 6979 (Deterministic DSA nonce design).</li>
+            <li><strong>Zero-Knowledge Proof:</strong> D. Chaum &amp; T. P. Pedersen (1992), <em>Wallet Databases with Observers</em>.</li>
+            <li><strong>Algorithms:</strong> A. Menezes et al., <em>Handbook of Applied Cryptography</em> (Miller–Rabin, CRT Rabin, BSGS, MMO).</li>
+            <li><strong>Documentation:</strong> Python 3.15 Standard Library docs (<code>json</code>, <code>argparse</code>, <code>unittest</code>, <code>http.server</code>).</li>
+          </ul>
+        </div>
+
+        <div class="ai-box">
+          <div class="ai-title">Generative AI Disclosure (Section 3)</div>
+          <p>
+            In accordance with Section 3 of the GS15 specification, generative AI (<strong>Google Antigravity / Gemini</strong>) was used as an interactive engineering assistant for structuring the codebase, drafting unit tests, building the local HTML/JS demonstration dashboard, and organizing documentation.
+          </p>
+          <p>
+            All development proceeded step-by-step under the author's direction and review, with every cryptographic primitive, Section 8 control vector, security lab attack, and end-to-end protocol run independently executed and verified via <code>unittest</code> and live CLI/Web UI sessions.
+          </p>
+        </div>
+      </div>
+    </div>
+
   </div>
-</div>
 
-<h2>3. Difficulties Encountered &amp; Solutions</h2>
-<table>
-  <thead>
-    <tr>
-      <th style="width:24%">Difficulty / Risk</th>
-      <th style="width:36%">Root Cause</th>
-      <th>Implemented Solution</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>1024-bit safe prime latency</strong></td>
-      <td>Searching for pairs <code>(p, q)</code> with <code>p = 2q + 1</code> both prime requires testing thousands of 1024-bit candidates in pure Python.</td>
-      <td>Constrained candidates to <code>q &equiv; 5 (mod 6)</code> (eliminating multiples of 2 and 3 for both <code>q</code> and <code>p</code>), pre-filtered both numbers against odd primes &lt; 1000, and added a fast base-2 Miller–Rabin screen before the 25-base check (~4.5–12 s per 1024-bit safe prime).</td>
-    </tr>
-    <tr>
-      <td><strong>Subgroup confinement &amp; Python <code>bool</code> edge cases</strong></td>
-      <td>In <code>Z<sub>p</sub>*</code> of order <code>2q</code>, injecting <code>p - 1</code> (order 2) poisons homomorphic products or leaks <code>x mod 2</code>. Also, in Python <code>isinstance(True, int)</code> is <code>True</code>.</td>
-      <td>Enforced <code>is_in_subgroup(val, p, q)</code> (<code>val<sup>q</sup> &equiv; 1 mod p</code>) on generators, public keys, ciphertexts, and ZKP commitments, plus explicit <code>not isinstance(v, bool)</code> checks on all integer inputs.</td>
-    </tr>
-    <tr>
-      <td><strong>DRBG cycle traps &amp; simulation speed</strong></td>
-      <td>In modified BBS, seeds hitting <code>{0, 1, n-1}</code> or sharing a factor with <code>n</code> collapse output; creating a new Blum modulus per ballot made 100-voter runs slow.</td>
-      <td>Added a strict valid-state guard (<code>1 &lt; s &lt; n-1</code>, <code>s<sup>2</sup> &ne; 1 mod n</code>, <code>gcd(s, n) = 1</code>), automatic re-seeding every <code>2<sup>16</sup> = 65,536</code> bytes, and reused a single <code>DrbgGS</code> instance per workflow (~200 ballots/s in demo).</td>
-    </tr>
-    <tr>
-      <td><strong>Spec typo in Attack 2</strong></td>
-      <td>PDF Section 7 mentions truncating <code>HASH-GS</code> to "320 bits", but <code>HASH-GS-128</code> outputs 128 bits and the same sentence cites <code>&radic;(2<sup>32</sup>)</code>.</td>
-      <td>Implemented <strong>32-bit (4-byte) truncation</strong> matching the theoretical <code>&radic;(2<sup>32</sup>) = 65,536</code> birthday bound and documented the typo transparently.</td>
-    </tr>
-    <tr>
-      <td><strong>Malformed-input crash prevention</strong></td>
-      <td>Truncated files, invalid JSON, bad hex, or wrong archive keys can raise uncaught exceptions during auditing.</td>
-      <td>Isolated every one of the 8 checks in <code>audit_election</code> with explicit schema/type validation and exception handling so <code>gsaudit</code> always writes a clean diagnostic <code>FAIL</code> verdict without crashing.</td>
-    </tr>
-  </tbody>
-</table>
-
-<h2>4. Unit Tests &amp; Section 8 Control Vectors</h2>
-<p>
-  Running <code>python3 -m unittest discover -s tests -v</code> executes <strong>60 tests across 10 modules</strong> (all passing <span class="badge">60 / 60 OK</span>), verifying every hand-calculable control vector from Section 8 of the specification:
-</p>
-<table>
-  <thead>
-    <tr>
-      <th style="width:14%">Section 8 Test</th>
-      <th style="width:26%">Primitive &amp; Test Module</th>
-      <th>Verified Control Values</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Tests 1 &amp; 2</strong></td>
-      <td><code>AES-GS-128</code> (<code>test_block2_aes.py</code>)</td>
-      <td><code>GF(2<sup>8</sup>)/0x11D</code>: <code>2&middot;0x80=0x1D</code>, <code>3&middot;0x80=0x9D</code>, <code>2&middot;0x53=0xA6</code>, <code>inv(2)=0x8E</code>; <code>S(0)=0x5A</code>, <code>S(1)=0x58</code>, <code>S(2)=0x47</code> (bijection on 0..255); all 10 <code>Rcon</code> ending in <code>0x1D, 0x3A</code>.</td>
-    </tr>
-    <tr>
-      <td><strong>Tests 3</strong></td>
-      <td><code>miller_rabin</code> (<code>test_block1_arithmetic.py</code>)</td>
-      <td><code>2<sup>55</sup> mod 221 = 128</code> (composite in base 2); <code>2047 = 23&times;89</code> passes base 2 (strong pseudoprime) and fails base 3.</td>
-    </tr>
-    <tr>
-      <td><strong>Tests 4 &amp; 5</strong></td>
-      <td><code>ElGamal-GS</code> &amp; <code>bsgs</code> (<code>test_block5_elgamal.py</code>)</td>
-      <td><code>p=23, q=11, g=2, x=3, h=8</code>: product of two <code>v=1</code> ballots (<code>r=4, r=5</code>) decrypts to <code>T=2</code>; <code>bsgs(2, 9, 23, 10) = 5</code> with table size <code>m = 4</code>; Chaum–Pedersen ZKP accepts honest <code>T</code> and rejects forged <code>T</code>.</td>
-    </tr>
-    <tr>
-      <td><strong>Tests 6 &amp; 7</strong></td>
-      <td><code>DSA-GS</code> &amp; <code>Rabin-GS</code> (<code>test_block6/7</code>)</td>
-      <td>DSA: <code>e=7, k=5 &rarr; (9,9)</code>, <code>e'=8, k=5 &rarr; (9,7)</code>, Attack 1 recovers <code>k=5, x=3</code>; Rabin: <code>p=7, q=11, m=20</code> recovers all 4 CRT roots via <code>7(-3)+11(2)=1</code>; <code>0xB7&times;8</code> prefix selects unique key.</td>
-    </tr>
-  </tbody>
-</table>
-
-<!-- ==================== PAGE 3 ==================== -->
-<div class="page-break"></div>
-
-<h2>5. CLI Usage &amp; Measured Performance</h2>
-<p>
-  Every protocol step runs cleanly from the command line via <code>python3 -m verivote &lt;command&gt;</code> (exit code <code>0</code> on success, non-zero on failure or audit error).
-</p>
-<pre>usage: python3 -m verivote {keygen,setup,vote,tally,archive,audit,simulate,webui} ...
-
-# 6-phase election (replace --demo with --production for 1024-bit parameters):
-python3 -m verivote keygen   --voters 4 --out data/run --demo
-python3 -m verivote setup    --question "Approve VeriVote-GS15?" --keys-dir data/run --out data/run --demo
-python3 -m verivote vote     --election data/run/election.json --voter-key data/run/voter_V1.json --choice YES --board data/run/board.jsonl
-python3 -m verivote tally    --election data/run/election.json --voters data/run/voters.json --board data/run/board.jsonl --tally-key data/run/tally_key.json --authority-key data/run/authority_key.json --out data/run/result.json
-python3 -m verivote archive  --election data/run/election.json --voters data/run/voters.json --board data/run/board.jsonl --result data/run/result.json --authority-key data/run/authority_key.json --out-dir data/run
-python3 -m verivote audit    --election data/run/election.json --voters data/run/voters.json --board data/run/board.jsonl --result data/run/result.json --archive data/run/archive.json --archive-bin data/run/archive.bin --archive-key data/run/archive_key.json --out data/run/gsaudit
-python3 -m verivote simulate --voters 20 --error-rate 0.1 --out-dir data/sim --demo
-python3 -m verivote webui    --host 127.0.0.1 --port 8000</pre>
-
-<h3>End-to-End Timings: <code>--demo</code> vs <code>--production</code> (Python 3.15.3, macOS)</h3>
-<p>
-  Timings below were measured directly with <code>verivote.protocol.run_simulation</code> (10% error injection on 20-voter runs; 5% on 100-voter run, all passing 8/8 audit checks). Notice that <code>--production</code> (1024-bit safe prime &amp; 1024-bit Rabin modulus) is dominated by safe-prime search during <code>keygen</code>, while per-ballot voting still runs at ~18 ballots/s in pure Python.
-</p>
-<table>
-  <thead>
-    <tr>
-      <th>Pipeline Stage</th>
-      <th class="num">--demo (20 voters, 128-bit)</th>
-      <th class="num">--demo (100 voters, 128-bit)</th>
-      <th class="num">--production (20 voters, 1024-bit)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>keygen</code> (safe prime + Rabin + voter keys)</td>
-      <td class="num">0.009 s</td>
-      <td class="num">0.019 s</td>
-      <td class="num">4.529 s*</td>
-    </tr>
-    <tr>
-      <td><code>setup</code> (sign election + certify voters)</td>
-      <td class="num">0.078 s</td>
-      <td class="num">0.365 s</td>
-      <td class="num">1.041 s</td>
-    </tr>
-    <tr>
-      <td><code>vote</code> (ElGamal encrypt + det. DSA sign)</td>
-      <td class="num">0.113 s (203.3 /s)</td>
-      <td class="num">0.527 s (199.3 /s)</td>
-      <td class="num">1.269 s (18.1 /s)</td>
-    </tr>
-    <tr>
-      <td><code>tally</code> (homomorphic product + BSGS + ZKP)</td>
-      <td class="num">0.171 s</td>
-      <td class="num">0.762 s</td>
-      <td class="num">1.730 s</td>
-    </tr>
-    <tr>
-      <td><code>archive</code> (AES-GS-CTR + Rabin-GS wrap)</td>
-      <td class="num">0.298 s</td>
-      <td class="num">1.283 s</td>
-      <td class="num">2.077 s</td>
-    </tr>
-    <tr>
-      <td><code>audit</code> (replay all 8 checks + unwrap archive)</td>
-      <td class="num">0.408 s</td>
-      <td class="num">1.761 s</td>
-      <td class="num">2.990 s</td>
-    </tr>
-    <tr>
-      <td><strong>Audit Verdict</strong></td>
-      <td class="num"><span class="badge">OK (8/8)</span></td>
-      <td class="num"><span class="badge">OK (8/8)</span></td>
-      <td class="num"><span class="badge">OK (8/8)</span></td>
-    </tr>
-  </tbody>
-</table>
-<p style="font-size:8pt; color:#475569; margin-top:-4px;">
-  *1024-bit safe prime generation time varies with random prime density (typically 4–14 s on this machine).
-</p>
-
-<h2>6. Security Lab Attacks (Attacks 1–4)</h2>
-<table>
-  <thead>
-    <tr>
-      <th style="width:20%">Attack Module</th>
-      <th style="width:42%">Experimental Setup &amp; Result</th>
-      <th>Security Lesson</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Attack 1</strong><br><code>attack1_dsa_nonce</code></td>
-      <td>Signs <code>e<sub>1</sub>=7</code> and <code>e<sub>2</sub>=8</code> with the same <code>k=5</code> on <code>p=23, q=11, g=2, x=3</code> &rarr; <code>(9,9)</code> and <code>(9,7)</code>. Algebraically recovers <strong><code>k=5</code></strong> and <strong><code>x=3</code></strong> (<code>g<sup>x</sup> &equiv; y mod p</code> verified).</td>
-      <td>Deterministic nonce derivation via <code>kdf_gs(x || H(m) || ctr)</code> makes accidental <code>k</code> reuse structurally impossible.</td>
-    </tr>
-    <tr>
-      <td><strong>Attack 2</strong><br><code>attack2_birthday</code></td>
-      <td>Truncates <code>HASH-GS-128</code> to <strong>32 bits</strong> and searches for a collision. Finds two distinct messages with the same 4-byte prefix in ~65k–82k hashes (~20–30 s), closely matching <code>&radic;(2<sup>32</sup>) = 65,536</code>.</td>
-      <td>Birthday attacks halve security bits: 128-bit hashes give only <code>2<sup>64</sup></code> work, so real systems require &ge; 256-bit hashes (e.g., SHA-256).</td>
-    </tr>
-    <tr>
-      <td><strong>Attack 3</strong><br><code>attack3_weak_drbg</code></td>
-      <td>Initializes victim <code>DrbgGS</code> from a 20-bit seed space (<code>2<sup>20</sup></code>) and leaks 8 public bytes (nonce). Brute-force recovers the exact seed in <strong>&lt; 0.1 s</strong> (~196k attempts), predicts victim's DSA key, and <strong>forges a valid signed ballot</strong>.</td>
-      <td>Low-entropy seeding completely breaks downstream keys and signatures; production seeding uses 32 bytes from <code>os.urandom</code>.</td>
-    </tr>
-    <tr>
-      <td><strong>Attack 4</strong><br><code>attack4_board_tamper</code></td>
-      <td>Runs 3 isolated mutations on a valid 5-voter board: (1) <code>modify</code> ballot <code>a+1</code>, (2) <code>delete</code> line 1, (3) <code>reorder</code> lines 1 &amp; 2. All 3 trigger <code>overall: FAIL</code> with exact failing checks.</td>
-      <td>Hash chaining + signatures + homomorphic product + archive hash catch any modification, deletion, or reordering immediately.</td>
-    </tr>
-  </tbody>
-</table>
-
-<!-- ==================== PAGE 4 ==================== -->
-<div class="page-break"></div>
-
-<h2>7. Core Theoretical Takeaways (Section 8 — Tests 8a–8e)</h2>
-<table>
-  <thead>
-    <tr>
-      <th style="width:24%">Topic</th>
-      <th>Concise Analysis</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>(a) Safe prime <code>p = 2q + 1</code></strong></td>
-      <td><code>Z<sub>p</sub>*</code> has order <code>2q</code> with a single large prime-order subgroup <code>G<sub>q</sub></code>. This defeats <strong>Pohlig–Hellman</strong> (which exploits small prime factors of <code>p - 1</code>). Enforcing <code>val<sup>q</sup> &equiv; 1 mod p</code> also blocks small-subgroup attacks (order-2 element <code>p - 1</code>).</td>
-    </tr>
-    <tr>
-      <td><strong>(b) 8-bit vs 1-bit BBS output</strong></td>
-      <td>Standard Blum–Blum–Shub reduces next-bit unpredictability to Quadratic Residuosity only for <strong>1 bit</strong> (up to <code>O(log log n)</code> bits) per squaring. Emitting 8 bits leaks 8&times; more algebraic constraints per step and speeds up seed filtering (Attack 3 checks 64 bits in just 8 squarings).</td>
-    </tr>
-    <tr>
-      <td><strong>(c) Why DSA <code>k</code> is critical</strong></td>
-      <td><code>s = k<sup>-1</sup>(e + xr) mod q</code> is linear in <code>x</code> and <code>k</code>: knowing <code>k</code> exposes <code>x = (sk - e)r<sup>-1</sup> mod q</code>, and reusing <code>k</code> on <code>e<sub>1</sub> &ne; e<sub>2</sub></code> yields <code>k = (e<sub>1</sub> - e<sub>2</sub>)(s<sub>1</sub> - s<sub>2</sub>)<sup>-1</sup> mod q</code> immediately. Deterministic KDF derivation eliminates RNG nonce failure.</td>
-    </tr>
-    <tr>
-      <td><strong>(d) BSGS complexity &amp; table for <code>N = 10<sup>6</sup></code></strong></td>
-      <td>Splitting <code>T = i&middot;m + j</code> with <code>m = &lceil;&radic;(N + 1)&rceil;</code> achieves <strong><code>O(&radic;N)</code> time and memory</strong> instead of <code>O(N)</code>. For <code>N = 10<sup>6</sup></code> ballots, <code>m = 1,001</code> table entries and &le; 1,000 giant steps (~2,000 modular multiplications total — sub-millisecond).</td>
-    </tr>
-    <tr>
-      <td><strong>(e) Expected digests before <code>b</code>-bit collision</strong></td>
-      <td>By the birthday paradox, the 50% threshold is <code>&approx; 1.1774 &middot; 2<sup>b/2</sup></code> and expected digests to first collision is <code>E[K] &approx; &radic;(&pi;/2 &middot; 2<sup>b</sup>) &approx; 1.2533 &middot; 2<sup>b/2</sup></code>. For <code>b = 32</code>: ~82,117 digests; for <code>b = 128</code>: ~<code>2<sup>64</sup></code> (too small today); for <code>b = 256</code>: ~<code>2<sup>128</sup></code> (secure).</td>
-    </tr>
-  </tbody>
-</table>
-
-<h2>8. Local Web Dashboard (Visual Demonstration Extra)</h2>
-<p>
-  In addition to the mandatory CLI, <code>python3 -m verivote webui</code> launches a zero-dependency local HTTP server (<code>http.server.ThreadingHTTPServer</code>) serving a 4-view interface backed directly by the real <code>libgs15.py</code>, <code>verivote/protocol.py</code>, and <code>attacks/</code> modules:
-</p>
-<ul>
-  <li><strong>1. Election Studio:</strong> Step-by-step Setup, valid/duplicate/corrupted ballot casting, Homomorphic Tally with Chaum–Pedersen ZKP status, Archive encryption, and Full 8-check Audit.</li>
-  <li><strong>2. Hash-Chain Inspector:</strong> Visualizes every block in <code>board.jsonl</code> with <code>prev_hash</code> links, provides 1-click <em>Modify</em>, <em>Delete</em>, <em>Reorder</em>, and <em>Restore</em> buttons, and runs live <code>gsaudit</code> diagnostics.</li>
-  <li><strong>3. Attack Playground:</strong> Runs Attacks 1–4 interactively and displays recovered secrets, attempts, and timings.</li>
-  <li><strong>4. Crypto / Code Peek:</strong> Displays canonical JSON artifacts and runs a live <code>--demo</code> vs <code>--production</code> benchmark.</li>
-</ul>
-
-<h2>9. Resources &amp; Generative AI Disclosure</h2>
-<div class="grid-2">
-  <div class="card">
-    <h3>References &amp; Resources Used</h3>
-    <ul>
-      <li>Course specification: <em>GS15 – Cryptographie, Projet VeriVote</em> (R. Cogranne, 2026–2027).</li>
-      <li>NIST FIPS 197 (AES-128 structure) &amp; FIPS 186-4 / RFC 6979 (Deterministic DSA nonce design).</li>
-      <li>D. Chaum &amp; T. P. Pedersen (1992), <em>Wallet Databases with Observers</em> (Equality of discrete logarithms ZKP).</li>
-      <li>A. Menezes et al., <em>Handbook of Applied Cryptography</em> (Miller–Rabin, CRT Rabin roots, BSGS, MMO hashing).</li>
-      <li>Python 3.15 Standard Library documentation (<code>json</code>, <code>argparse</code>, <code>unittest</code>, <code>http.server</code>).</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>Generative AI Disclosure (Section 3)</h3>
-    <p>
-      In accordance with Section 3 of the project specification, <strong>generative AI (Google Antigravity / Gemini)</strong> was used as an interactive engineering assistant for structuring the codebase, drafting unit tests, building the local HTML/JS demonstration dashboard, and organizing documentation.
-    </p>
-    <p style="margin-bottom:0;">
-      Development proceeded step-by-step under the author's review and direction, with every cryptographic primitive, Section 8 control vector, attack script, and end-to-end protocol run independently executed and verified via <code>unittest</code> and live CLI/Web UI runs.
-    </p>
-  </div>
-</div>
+  <footer class="page-footer">
+    <span><strong>VeriVote-GS15</strong> — Theoretical Insights, Web Dashboard &amp; Disclosure</span>
+    <span>Page 4 of 4</span>
+  </footer>
+</section>
 
 </body>
 </html>
